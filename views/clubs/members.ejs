@@ -1,0 +1,101 @@
+<%#
+  Name:       Jackson [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Manage members page for organizers (GET /clubs/:id/members):
+              make members organizers or back, remove members, and see
+              invitations that are still open or were declined.
+
+  Locals (routes/clubs.js):
+    club        { club_id, name }
+    members     [{ user_id, first_name, last_name, role, joined_at }]
+    invites     [{ invite_id, user_id, first_name, last_name, sender_name, status, sent_at }]
+    organizers  number of organizers (the last one can't be made a member)
+    myId        the logged-in user's id
+%>
+<%- include('../partials/header', { title: 'Members · ' + club.name }) %>
+<% const fmt = (d) => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); %>
+<% const labels = { pending: 'Pending', accepted: 'Accepted', declined: 'Declined' }; %>
+
+<div class="page-header">
+  <div>
+    <h1>Manage members</h1>
+    <p><a href="/clubs/<%= club.club_id %>"><%= club.name %></a> · <%= members.length %> <%= members.length === 1 ? 'member' : 'members' %></p>
+  </div>
+  <a href="/players" class="btn btn--primary">Invite players</a>
+</div>
+
+<section>
+  <h2>Members</h2>
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr><th>Name</th><th>Role</th><th>Joined</th><th></th></tr>
+      </thead>
+      <tbody>
+        <% for (const m of members) { %>
+          <% const isMe = m.user_id === myId; %>
+          <tr>
+            <td><a href="/players/<%= m.user_id %>"><%= m.first_name %> <%= m.last_name %></a><%= isMe ? ' (you)' : '' %></td>
+            <td><span class="badge badge--<%= m.role %>"><%= m.role === 'organizer' ? 'Organizer' : 'Member' %></span></td>
+            <td><%= fmt(m.joined_at) %></td>
+            <td>
+              <div class="btn-row">
+                <% if (m.role === 'member') { %>
+                  <form class="inline-form" action="/clubs/<%= club.club_id %>/members/<%= m.user_id %>" method="post">
+                    <input type="hidden" name="action" value="promote">
+                    <button type="submit" class="btn btn--sm">Make organizer</button>
+                  </form>
+                <% } else if (organizers > 1) { %>
+                  <form class="inline-form" action="/clubs/<%= club.club_id %>/members/<%= m.user_id %>" method="post">
+                    <input type="hidden" name="action" value="demote">
+                    <button type="submit" class="btn btn--sm">Make member</button>
+                  </form>
+                <% } %>
+                <% if (!isMe) { %>
+                  <form class="inline-form" action="/clubs/<%= club.club_id %>/members/<%= m.user_id %>" method="post">
+                    <input type="hidden" name="action" value="remove">
+                    <button type="submit" class="btn btn--sm btn--danger">Remove</button>
+                  </form>
+                <% } %>
+              </div>
+            </td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+  <% if (organizers === 1) { %>
+    <p class="muted">A club needs at least one organizer. Make someone else an organizer before you step down or leave.</p>
+  <% } %>
+</section>
+
+<section style="margin-top: var(--space-5)">
+  <h2>Invitations</h2>
+  <% if (invites.length === 0) { %>
+    <p class="muted">No open or declined invitations. Use Invite on <a href="/players">Find players</a> to invite someone.</p>
+  <% } else { %>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr><th>Player</th><th>Invited by</th><th>Sent</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <% for (const i of invites) { %>
+            <tr>
+              <td><a href="/players/<%= i.user_id %>"><%= i.first_name %> <%= i.last_name %></a></td>
+              <td><%= i.sender_name || 'A former member' %></td>
+              <td><%= fmt(i.sent_at) %></td>
+              <td><span class="badge badge--<%= i.status %>"><%= labels[i.status] %></span></td>
+            </tr>
+          <% } %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</section>
+
+<p style="margin-top: var(--space-5)"><a href="/clubs/<%= club.club_id %>">&larr; Back to <%= club.name %></a></p>
+
+<%- include('../partials/footer') %>

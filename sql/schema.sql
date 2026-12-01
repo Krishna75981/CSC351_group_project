@@ -3,7 +3,7 @@
 -- Course:     CSC351 Database Management
 -- Date:       2026-12-01
 -- Assignment: Semester project
--- Purpose:    Tables for Chess Club Finder. Run this first, then
+-- Purpose:    Tables for Chess Club Finder (Invitations table added by Jackson). Run this first, then
 --             zipcodes.sql, then seed.sql. Needs MySQL 8.0.16 or newer.
 -- ============================================================================
 
@@ -93,3 +93,30 @@ CREATE TABLE ClubMembers (
 
 -- For looking up a user's clubs
 CREATE INDEX idx_clubmembers_user ON ClubMembers (user_id);
+
+-- Invitations: an organizer invites a player to a club. One row per club and
+-- player; inviting again after a decline sets it back to pending.
+-- sender_id becomes NULL if the sender deletes their account.
+-- (MySQL doesn't allow a CHECK on a column with ON DELETE SET NULL, so the
+-- app stops people from inviting themselves.)
+CREATE TABLE Invitations (
+  invite_id     INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  club_id       INT UNSIGNED  NOT NULL,
+  sender_id     INT UNSIGNED  NULL,
+  recipient_id  INT UNSIGNED  NOT NULL,
+  status        ENUM('pending', 'accepted', 'declined') NOT NULL DEFAULT 'pending',
+  sent_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  responded_at  DATETIME      NULL,
+  CONSTRAINT pk_invitations PRIMARY KEY (invite_id),
+  CONSTRAINT uq_invitations_club_recipient UNIQUE (club_id, recipient_id),
+  CONSTRAINT fk_invitations_club FOREIGN KEY (club_id) REFERENCES Clubs (club_id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_invitations_sender FOREIGN KEY (sender_id) REFERENCES Users (user_id)
+    ON DELETE SET NULL,
+  CONSTRAINT fk_invitations_recipient FOREIGN KEY (recipient_id) REFERENCES Users (user_id)
+    ON DELETE CASCADE,
+  CONSTRAINT chk_invitations_responded CHECK ((status = 'pending') = (responded_at IS NULL))
+);
+
+-- For looking up a user's invitations
+CREATE INDEX idx_invitations_recipient ON Invitations (recipient_id, status);

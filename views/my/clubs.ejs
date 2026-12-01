@@ -1,12 +1,12 @@
 <%#
   Name:       Jackson [last name]
   Course:     CSC351 Database Management
-  Date:       2026-11-12
+  Date:       2026-12-01
   Assignment: Semester project
   Purpose:    My clubs page (GET /my/clubs): clubs the user belongs to,
               with their role in each.
 
-  Locals (route contract, GET /my/clubs):
+  Locals (routes/my.js, GET /my/clubs; same shape as getClubs() in db.js):
     clubs  [{ club_id, name, city, state, role, member_count }]
 %>
 <%- include('../partials/header', { title: 'My clubs' }) %>
@@ -32,7 +32,7 @@
         <div class="card__meta">
           <span class="badge badge--<%= c.role %>"><%= c.role === 'organizer' ? 'Organizer' : 'Member' %></span>
           <span><%= c.city %>, <%= c.state %></span>
-          <span><%= c.member_count %> members</span>
+          <span><%= c.member_count %> <%= c.member_count === 1 ? 'member' : 'members' %></span>
         </div>
       </li>
     <% } %>

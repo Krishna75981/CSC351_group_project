@@ -70,3 +70,13 @@ INSERT INTO ClubMembers (club_id, user_id, role, joined_at) VALUES
   (3, 11, 'member',    '2026-10-09 12:00:00'),
   (4, 9,  'organizer', '2026-10-02 12:00:00'),
   (4, 10, 'member',    '2026-10-05 12:00:00');
+
+-- ---- Club invitations ----------------------------------------------------------
+-- Jackson (2) has two pending invites; Noah (1) accepted his and is now a
+-- member of club 2; Sam (5) declined one.
+INSERT INTO Invitations (club_id, sender_id, recipient_id, status, sent_at, responded_at) VALUES
+  (1, 1, 2,  'pending',  '2026-11-20 18:00:00', NULL),
+  (3, 7, 2,  'pending',  '2026-11-27 10:30:00', NULL),
+  (2, 2, 1,  'accepted', '2026-09-15 09:00:00', '2026-09-16 12:00:00'),
+  (3, 7, 5,  'declined', '2026-10-12 14:00:00', '2026-10-13 08:45:00'),
+  (1, 3, 12, 'pending',  '2026-11-25 16:20:00', NULL);

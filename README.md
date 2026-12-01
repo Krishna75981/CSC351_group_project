@@ -1,95 +1,18 @@
 # CSC351_group_project
 
 Chess Club Finder: a web app for finding chess clubs, players and meetups nearby.
+Node.js + Express + EJS + MySQL 8.
 
-## Branch `Jackson_dev_brand`: layout and Clubs draft
-
-This branch contains Jackson's draft of the shared layout (header, nav,
-footer, CSS) and the Clubs & Invitations pages. It runs on a small
-**preview server with fake data**: no database, no real login. It's for
-trying out the look and feel before the real `app.js` exists.
-
-### Requirements
-
-- [Node.js](https://nodejs.org/) 18 or newer (check with `node -v`)
-- Git
-
-### Run it
-
-1. Get the branch.
-
-   If you haven't cloned the repo yet:
-   ```bash
-   git clone -b Jackson_dev_brand https://github.com/Krishna75981/CSC351_group_project.git
-   cd CSC351_group_project
-   ```
-
-   If you already have it:
-   ```bash
-   git fetch origin
-   git checkout Jackson_dev_brand
-   ```
-
-2. Install and start the preview server:
-   ```bash
-   cd layout-preview
-   npm install
-   npm start
-   ```
-
-3. Open http://localhost:3000 in your browser.
-
-4. Stop the server with `Ctrl + C` in the terminal.
-
-If port 3000 is taken, pick another port:
-```bash
-PORT=3001 npm start                         # macOS, Linux, Git Bash
-$env:PORT=3001; npm start                   # Windows PowerShell
-```
-
-### What to try
-
-| Page | URL | What to check |
+| Feature | Who | Status |
 | --- | --- | --- |
-| Find clubs | `/clubs` | Search by keyword and distance |
-| Club detail | `/clubs/1`, `/clubs/2`, `/clubs/3` | Buttons change by role: organizer, member, not a member |
-| Create club | `/clubs/new` | Submit it empty, or with the name `Queens Knights`, to see form errors |
-| My clubs | `/my/clubs` | Clubs you belong to, with your role |
-| Invitations | `/invitations` | Accept or Decline shows a banner |
+| Layout, nav, shared CSS, form-error pattern | Jackson | Done |
+| Accounts, profiles, Find players, home page, app architecture | Noah | Done |
+| Clubs, My clubs, Invitations | Jackson (pages), back end built on Noah's architecture | Done |
+| Meetups, Venues, My meetups | — | Not built yet (nav links show the 404 page) |
 
-- **Log out** in the nav shows the logged-out header. **Log in** switches back. Neither asks for a password.
-- Make the window narrower than 1000px to see the phone menu.
-- Meetups, Venues, Players and Profile show a "Not built yet" page. They belong to other features.
-- Join, Leave, Accept, Decline and Create show a success message but don't save anything.
+## Run it
 
-### What's in this branch
-
-| Path | What it is |
-| --- | --- |
-| `views/partials/header.ejs`, `footer.ejs` | Shared page shell and nav, used by every page |
-| `views/partials/form-errors.ejs`, `field-error.ejs` | Shared way to show form errors |
-| `public/css/style.css` | Shared stylesheet |
-| `public/js/nav.js` | Phone menu toggle |
-| `views/clubs/`, `views/invitations/`, `views/my/clubs.ejs` | Draft Clubs & Invitations pages |
-| `layout-preview/` | Throwaway preview server with fake data. Delete once the real app runs. |
-
-`layout-preview/README.md` describes what the header expects from
-`app.js` and the team's form-error convention.
-
----
-
-## Branch `Noah_dev`: the real app, with Accounts & Players
-
-The working Express + MySQL app: register, log in, profiles, linked chess
-accounts, Find players and the home page. It uses the layout and CSS from
-`Jackson_dev_brand`.
-
-### Requirements
-
-- Node.js 18 or newer
-- MySQL 8 and MySQL Workbench
-
-### Run it
+Requirements: Node.js 18 or newer, MySQL 8 and MySQL Workbench.
 
 1. Install the packages from the repo root:
    ```bash
@@ -98,15 +21,19 @@ accounts, Find players and the home page. It uses the layout and CSS from
 2. Copy `.env.example` to `.env` and put in your MySQL password.
 3. In MySQL Workbench, open and run these three files, in this order:
    `sql/schema.sql`, `sql/zipcodes.sql`, `sql/seed.sql`.
-   Running them again resets the database.
+   Running them again resets the database. **If you loaded the database
+   before the Invitations table was added, run all three again.**
 4. Start the app and open http://localhost:3000:
    ```bash
    npm start
    ```
 
-Every sample user's password is `chess1234`. Try `noah@example.com`.
+Every sample user's password is `chess1234`. Try `noah@example.com`
+and `jackson@example.com`.
 
-### What to try
+## What to try
+
+### Accounts and players
 
 | Page | URL | What to check |
 | --- | --- | --- |
@@ -122,24 +49,63 @@ Every sample user's password is `chess1234`. Try `noah@example.com`.
   because he's the only organizer of a club with other members.
 - Open `/profile` while logged out: you're sent to log in, then brought back.
 
-### What's in this branch
+### Clubs and invitations
+
+| Page | URL | What to check |
+| --- | --- | --- |
+| Find clubs | `/clubs` | Works logged out (type a ZIP like `19131`). Logged in, it starts from your ZIP. Try keyword `endgame`, or 100 miles |
+| Club page | `/clubs/1` | Members with ratings. Buttons change: organizer, member, not a member, logged out |
+| Create club | `/clubs/new` | Submit it empty, or with the name `Hawk Hill Chess Club`, to see form errors |
+| Edit club | `/clubs/1/edit` | Organizers only. Edit details, or delete the club |
+| Manage members | `/clubs/1/members` | Organizers only. Make organizer, make member, remove; see open and declined invites |
+| My clubs | `/my/clubs` | Clubs you belong to, with your role |
+| Invitations | `/invitations` | Accept adds you to the club; Decline keeps a record |
+
+- Log in as `jackson@example.com`: two pending invitations (Hawk Hill, Main
+  Line Endgame). Accept one, and he shows up in that club's member list.
+- As `noah@example.com`, go to `/players`, find Ana Ruiz and click Invite.
+  Log in as `ana@example.com` to see it.
+- As `jackson@example.com`, try Leave on University City Knights: blocked,
+  because he's its only organizer.
+- Click "Log in to join" on a club while logged out: after logging in you
+  come back to that club.
+
+## What's in the repo
 
 | Path | What it is |
 | --- | --- |
-| `app.js` | Starts the server: sessions, home page, error page |
+| `app.js` | Starts the server: sessions, home page, routes, error page |
 | `db.js` | MySQL connection and shared queries |
 | `helpers.js` | `requireLogin`, `setFlash` and form validation |
-| `routes/` | `auth.js`, `profile.js`, `players.js` |
-| `views/auth/`, `views/profile/`, `views/players/` | Pages for those routes |
+| `routes/` | `auth.js`, `profile.js`, `players.js` (Noah); `clubs.js`, `invitations.js`, `my.js` (Jackson) |
+| `views/partials/` | Shared header, footer and form-error partials |
+| `views/auth/`, `views/profile/`, `views/players/` | Account and player pages |
+| `views/clubs/`, `views/invitations/`, `views/my/` | Club and invitation pages |
 | `views/home.ejs`, `views/error.ejs` | Home page and the 404/500 page |
+| `public/css/style.css`, `public/js/nav.js` | Shared styles and the phone menu |
 | `public/js/validate.js` | Client-side validation for forms marked `data-validate` |
 | `sql/` | `schema.sql`, `zipcodes.sql` (PA, NJ, DE, NY, MD), `seed.sql` |
+| `docs/clubs-and-invitations.md` | Notes on what the Clubs & Invitations work added and why |
 
-### Adding another feature
+## Conventions
 
-- Create `routes/clubs.js` (etc.) with `express.Router()` and add
-  `app.use('/clubs', require('./routes/clubs'));` in `app.js`.
+- **Header:** every view starts with `include('../partials/header', { title })`
+  and ends with `include('../partials/footer')`. `app.js` sets
+  `currentUser`, `currentPath` and `message` for it.
+- **Form errors:** when validation fails, re-render the same view with
+  `errors: { fieldName: 'Message', _form: 'Message for the whole form' }`
+  and `values` (what the user typed). When it succeeds, `setFlash` and
+  redirect.
+- **SQL:** always `?` placeholders, never string-built values.
+
+## Adding another feature
+
+- Create `routes/meetups.js` (etc.) with `express.Router()` and add
+  `app.use('/meetups', require('./routes/meetups'));` in `app.js`.
 - `const { pool } = require('../db');` for queries, and
   `const { requireLogin, setFlash } = require('../helpers');`.
   The logged-in user's id is `req.session.userId`.
 - Add new tables to `sql/schema.sql`.
+- The club page already has an "Upcoming meetups" box: pass real rows as
+  `meetups: [{ event_id, title, starts_at, venue_name }]` from
+  `GET /clubs/:id` in `routes/clubs.js`. `/my/meetups` can go in `routes/my.js`.

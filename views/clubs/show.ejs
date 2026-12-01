@@ -1,19 +1,33 @@
 <%#
   Name:       Jackson [last name]
   Course:     CSC351 Database Management
-  Date:       2026-11-12
+  Date:       2026-12-01
   Assignment: Semester project
   Purpose:    Club detail page (GET /clubs/:id): description, member list
               with ratings, upcoming meetups, and Join or Leave.
 
-  Locals (route contract, GET /clubs/:id):
-    club     { club_id, name, description, city, state, zip }
-    members  [{ user_id, first_name, last_name, role, accounts: [{ platform, rating }] }]
-    meetups  [{ event_id, title, starts_at, venue_name }]
-    myRole   'organizer' | 'member' | null  (null = logged out or not a member)
+  Locals (routes/clubs.js, GET /clubs/:id):
+    club           { club_id, name, description, city, state, zip }
+    members        [{ user_id, first_name, last_name, role, accounts: [{ platform, rating }] }]
+                   platform is the display label, e.g. 'Chess.com'; rating null = unrated
+    meetups        [{ event_id, title, starts_at, venue_name }]  always [] until Meetups exists
+    myRole         'organizer' | 'member' | null  (null = logged out or not a member)
+    pendingInvite  { invite_id } when the user has an open invitation to this club
 %>
 <%- include('../partials/header', { title: club.name }) %>
 <% const fmt = (d) => new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); %>
+
+<% if (locals.pendingInvite) { %>
+  <div class="alert alert--info" role="status">
+    You've been invited to join this club.
+    <form class="inline-form" action="/invitations/<%= pendingInvite.invite_id %>/accept" method="post">
+      <button type="submit" class="btn btn--primary btn--sm">Accept</button>
+    </form>
+    <form class="inline-form" action="/invitations/<%= pendingInvite.invite_id %>/decline" method="post">
+      <button type="submit" class="btn btn--sm">Decline</button>
+    </form>
+  </div>
+<% } %>
 
 <div class="page-header">
   <div>
@@ -34,7 +48,7 @@
         <button type="submit" class="btn btn--primary">Join club</button>
       </form>
     <% } else { %>
-      <a href="/login" class="btn btn--primary">Log in to join</a>
+      <a href="/clubs/<%= club.club_id %>/join" class="btn btn--primary">Log in to join</a>
     <% } %>
   </div>
 </div>
@@ -60,7 +74,7 @@
                 <td><span class="badge badge--<%= m.role %>"><%= m.role === 'organizer' ? 'Organizer' : 'Member' %></span></td>
                 <td>
                   <% if (m.accounts.length) { %>
-                    <%= m.accounts.map(a => `${a.platform} ${a.rating}`).join(' · ') %>
+                    <%= m.accounts.map(a => `${a.platform} ${a.rating === null ? 'unrated' : a.rating}`).join(' · ') %>
                   <% } else { %>
                     <span class="muted">None linked</span>
                   <% } %>

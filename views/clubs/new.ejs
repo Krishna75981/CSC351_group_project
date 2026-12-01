@@ -1,7 +1,7 @@
 <%#
   Name:       Jackson [last name]
   Course:     CSC351 Database Management
-  Date:       2026-11-12
+  Date:       2026-12-01
   Assignment: Semester project
   Purpose:    Create club form (GET /clubs/new, re-rendered by POST /clubs
               when validation fails). The creator becomes the organizer.
@@ -20,13 +20,14 @@
   </div>
 </div>
 
-<form class="form" action="/clubs" method="post" novalidate>
+<form class="form" action="/clubs" method="post" novalidate data-validate>
   <%- include('../partials/form-errors', { errors }) %>
 
   <div class="field<%= errors.name ? ' field--error' : '' %>">
     <label for="name">Club name</label>
     <input type="text" id="name" name="name" value="<%= values.name %>"
-           required minlength="3" maxlength="80" aria-describedby="name-error">
+           required minlength="3" maxlength="80" aria-describedby="name-error"
+           data-msg-length="Club name must be 3 to 80 characters.">
     <%- include('../partials/field-error', { errors, field: 'name' }) %>
   </div>
 
@@ -41,7 +42,8 @@
   <div class="field<%= errors.zip ? ' field--error' : '' %>">
     <label for="zip">ZIP code</label>
     <input type="text" id="zip" name="zip" value="<%= values.zip %>"
-           required inputmode="numeric" pattern="\d{5}" maxlength="5" aria-describedby="zip-error">
+           required inputmode="numeric" pattern="\d{5}" maxlength="5" aria-describedby="zip-error"
+           data-msg-pattern="Enter a 5-digit ZIP code.">
     <%- include('../partials/field-error', { errors, field: 'zip' }) %>
   </div>
 
@@ -51,4 +53,5 @@
   </div>
 </form>
 
+<script src="/js/validate.js"></script>
 <%- include('../partials/footer') %>

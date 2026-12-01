@@ -1,0 +1,86 @@
+<%#
+  Name:       Jackson [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Edit club page for organizers (GET /clubs/:id/edit): change
+              the club's details, or delete the club.
+
+  Locals (routes/clubs.js):
+    club          { club_id, name }
+    values        { name, description, zip }
+    errors        { name, description, zip, _form }  for the details form
+    deleteErrors  { confirm }                        for the delete form
+%>
+<%- include('../partials/header', { title: 'Edit ' + club.name }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Edit club</h1>
+    <p><a href="/clubs/<%= club.club_id %>"><%= club.name %></a></p>
+  </div>
+</div>
+
+<div class="stack">
+  <section>
+    <h2>Club details</h2>
+    <form class="form" action="/clubs/<%= club.club_id %>/edit" method="post" novalidate data-validate>
+      <%- include('../partials/form-errors', { errors }) %>
+
+      <div class="field<%= errors.name ? ' field--error' : '' %>">
+        <label for="name">Club name</label>
+        <input type="text" id="name" name="name" value="<%= values.name %>"
+               required minlength="3" maxlength="80" aria-describedby="name-error"
+               data-msg-length="Club name must be 3 to 80 characters.">
+        <%- include('../partials/field-error', { errors, field: 'name' }) %>
+      </div>
+
+      <div class="field<%= errors.description ? ' field--error' : '' %>">
+        <label for="description">Description</label>
+        <textarea id="description" name="description" maxlength="1000"
+                  aria-describedby="description-error description-hint"><%= values.description %></textarea>
+        <p class="field-hint" id="description-hint">Optional. Up to 1,000 characters.</p>
+        <%- include('../partials/field-error', { errors, field: 'description' }) %>
+      </div>
+
+      <div class="field<%= errors.zip ? ' field--error' : '' %>">
+        <label for="zip">ZIP code</label>
+        <input type="text" id="zip" name="zip" value="<%= values.zip %>"
+               required inputmode="numeric" pattern="\d{5}" maxlength="5" aria-describedby="zip-error"
+               data-msg-pattern="Enter a 5-digit ZIP code.">
+        <%- include('../partials/field-error', { errors, field: 'zip' }) %>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">Save changes</button>
+        <a href="/clubs/<%= club.club_id %>" class="btn">Cancel</a>
+      </div>
+    </form>
+  </section>
+
+  <section id="delete">
+    <h2>Delete club</h2>
+    <form class="form" action="/clubs/<%= club.club_id %>/delete" method="post" novalidate data-validate
+          style="border-color: var(--color-danger)">
+      <%- include('../partials/form-errors', { errors: deleteErrors }) %>
+      <p>This permanently deletes the club, its member list and its invitations.
+         Members' own accounts are not affected. This can't be undone.</p>
+
+      <div class="field<%= deleteErrors.confirm ? ' field--error' : '' %>">
+        <label style="font-weight: 400">
+          <input type="checkbox" id="confirm" name="confirm" value="yes" required
+                 data-msg-required="Tick the box to confirm you want to delete the club.">
+          I understand <%= club.name %> will be permanently deleted.
+        </label>
+        <%- include('../partials/field-error', { errors: deleteErrors, field: 'confirm' }) %>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--danger">Delete club</button>
+      </div>
+    </form>
+  </section>
+</div>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

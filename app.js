@@ -72,6 +72,9 @@ app.get('/', async (req, res, next) => {
 app.use('/', require('./routes/auth'));
 app.use('/profile', require('./routes/profile'));
 app.use('/players', require('./routes/players'));
+app.use('/clubs', require('./routes/clubs'));
+app.use('/invitations', require('./routes/invitations'));
+app.use('/my', require('./routes/my'));
 
 // ---------- Errors ----------
 app.use((req, res) => {

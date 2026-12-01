@@ -1,49 +1,73 @@
 <%#
   Name:       Jackson [last name]
   Course:     CSC351 Database Management
-  Date:       2026-11-12
+  Date:       2026-12-01
   Assignment: Semester project
-  Purpose:    Find clubs page (GET /clubs). Search by keyword and distance;
-              each result shows city, distance and member count.
+  Purpose:    Find clubs page (GET /clubs). Search by keyword, ZIP code and
+              distance; each result shows city, distance and member count.
+              Open to everyone; logged-in users search from their own ZIP.
 
-  Locals (route contract, GET /clubs, back end by Krishna):
-    clubs    [{ club_id, name, description, city, state, distance_miles, member_count }]
-    filters  { q, distance }  the search the user ran, to refill the form
+  Locals (routes/clubs.js):
+    clubs      [{ club_id, name, description, city, state, distance_miles, member_count }]
+    filters    { q, zip, distance }  the search the user ran, to refill the form
+    errors     { zip }  when the ZIP code is bad
+    origin     { zip, city, state } of the ZIP searched from, or null
+    distances  [5, 10, 25, 50, 100]
 %>
 <%- include('../partials/header', { title: 'Find clubs' }) %>
 
 <div class="page-header">
   <div>
     <h1>Find clubs</h1>
-    <p>Chess clubs within <%= filters.distance %> miles of you</p>
+    <p>
+      <% if (origin) { %>
+        Chess clubs within <%= filters.distance %> miles of <%= origin.city %>, <%= origin.state %> <%= origin.zip %>
+      <% } else { %>
+        Chess clubs near you
+      <% } %>
+    </p>
   </div>
   <% if (locals.currentUser) { %>
     <a href="/clubs/new" class="btn btn--primary">Create club</a>
   <% } %>
 </div>
 
-<form class="filter-bar" action="/clubs" method="get" role="search">
+<form class="filter-bar" action="/clubs" method="get" role="search" novalidate data-validate>
+  <div style="flex-basis: 100%" <%= Object.keys(errors).length ? '' : 'hidden' %>><%- include('../partials/form-errors', { errors }) %></div>
   <div class="field">
     <label for="q">Keyword</label>
-    <input type="search" id="q" name="q" value="<%= filters.q %>" placeholder="Name or description">
+    <input type="search" id="q" name="q" value="<%= filters.q %>" maxlength="50" placeholder="Name or description">
   </div>
-  <div class="field">
+  <div class="field<%= errors.zip ? ' field--error' : '' %>" style="flex: 0 1 110px">
+    <label for="zip">Near ZIP</label>
+    <input type="text" id="zip" name="zip" value="<%= filters.zip %>" required inputmode="numeric"
+           pattern="\d{5}" maxlength="5" data-msg-pattern="Enter a 5-digit ZIP code." aria-describedby="zip-error">
+    <%- include('../partials/field-error', { errors, field: 'zip' }) %>
+  </div>
+  <div class="field" style="flex: 0 1 120px">
     <label for="distance">Distance</label>
     <select id="distance" name="distance">
-      <% for (const d of [5, 10, 25, 50]) { %>
-        <option value="<%= d %>" <%= Number(filters.distance) === d ? 'selected' : '' %>><%= d %> miles</option>
+      <% for (const d of distances) { %>
+        <option value="<%= d %>" <%= filters.distance === d ? 'selected' : '' %>><%= d %> miles</option>
       <% } %>
     </select>
   </div>
   <button type="submit" class="btn btn--primary">Search</button>
 </form>
 
-<% if (clubs.length === 0) { %>
+<% if (!origin) { %>
+  <% if (!errors.zip) { %>
+    <div class="empty-state">
+      <p class="mb-0">Enter a ZIP code to see chess clubs near it.</p>
+    </div>
+  <% } %>
+<% } else if (clubs.length === 0) { %>
   <div class="empty-state">
-    <p>No clubs match that search. Try a wider distance, or start your own.</p>
-    <a href="/clubs/new" class="btn btn--primary">Create club</a>
+    <p>No clubs match that search. Try a wider distance<%= locals.currentUser ? ', or start your own' : '' %>.</p>
+    <% if (locals.currentUser) { %><a href="/clubs/new" class="btn btn--primary">Create club</a><% } %>
   </div>
 <% } else { %>
+  <p class="muted"><%= clubs.length %> <%= clubs.length === 1 ? 'club' : 'clubs' %> found</p>
   <ul class="result-list">
     <% for (const c of clubs) { %>
       <li class="card">
@@ -53,7 +77,7 @@
           <span><%= c.distance_miles.toFixed(1) %> mi</span>
           <span><%= c.member_count %> <%= c.member_count === 1 ? 'member' : 'members' %></span>
         </div>
-        <p class="mb-0"><%= c.description %></p>
+        <% if (c.description) { %><p class="mb-0"><%= c.description %></p><% } %>
         <div class="card__actions btn-row">
           <a href="/clubs/<%= c.club_id %>" class="btn btn--sm">View club</a>
         </div>
@@ -62,4 +86,5 @@
   </ul>
 <% } %>
 
+<script src="/js/validate.js"></script>
 <%- include('../partials/footer') %>

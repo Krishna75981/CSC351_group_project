@@ -10,6 +10,54 @@ Node.js + Express + EJS + MySQL 8.
 | Clubs, My clubs, Invitations | Jackson (pages), back end built on Noah's architecture | Done |
 | Meetups, Venues, My meetups | — | Not built yet (nav links show the 404 page) |
 
+## Latest update: Clubs & Invitations connected to the back end (Dec 1, 2026)
+
+Branch `Jackson_dev_brand`. Noah's `Noah_dev` was merged in (no conflicts),
+and the Clubs and Invitations pages, which used to run on fake data in
+`layout-preview/`, now run on the real Express + MySQL app.
+
+**Database (`sql/`)**
+- New `Invitations` table: `club_id`, `sender_id`, `recipient_id`, `status`
+  (pending / accepted / declined), `sent_at`, `responded_at`.
+- One invitation per player per club (`UNIQUE (club_id, recipient_id)`).
+  Inviting someone again after they declined sets it back to pending.
+- Deleting a club deletes its invitations; deleting the sender's account
+  keeps the invitation and shows "A former member".
+- `seed.sql` adds 5 sample invitations.
+- **Rerun `schema.sql`, `zipcodes.sql` and `seed.sql`** to get the new table.
+
+**New routes**
+- `routes/clubs.js`: find clubs (keyword, ZIP, distance), create, view,
+  join, leave, and for organizers: edit, delete, manage members (make
+  organizer, make member, remove).
+- `routes/invitations.js`: My invitations, send (Noah's "Invite to club"
+  buttons post here), accept (adds you to the club), decline.
+- `routes/my.js`: My clubs.
+- `app.js`: 3 lines added to register them. Nothing else of Noah's changed.
+
+**Rules**
+- A club always keeps at least one organizer: the last organizer can't
+  leave or step down.
+- Only organizers can edit or delete a club, manage members, or invite.
+- No inviting yourself, an existing member, or someone with a pending
+  invite. You can only answer your own invitations.
+
+**Pages**
+- New: `views/clubs/edit.ejs` (edit or delete a club) and
+  `views/clubs/members.ejs` (manage members, see invites).
+- Updated: Find clubs gets a ZIP field and errors; the club page gets an
+  Accept/Decline banner when you're invited, and "Log in to join" brings
+  you back to the club after logging in.
+- Removed: `layout-preview/` and `test.txt`.
+
+**Tested** in the browser against the seed data: every page, the error
+cases and the blocked actions above. Full notes are in
+[`docs/clubs-and-invitations.md`](docs/clubs-and-invitations.md).
+
+**Still to do:** Meetups, Venues and My meetups. On Find players, the
+Invite button still shows for players who already have a pending invite;
+the server stops the duplicate.
+
 ## Run it
 
 Requirements: Node.js 18 or newer, MySQL 8 and MySQL Workbench.

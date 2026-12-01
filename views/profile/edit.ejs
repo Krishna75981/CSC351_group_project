@@ -1,0 +1,221 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Edit profile (GET /profile/edit): details, chess accounts,
+              password and delete account, each its own form.
+
+  Locals:
+    me, accounts, platforms, available (platforms not linked yet), ratingMin, ratingMax
+    errors  { details, password, account, delete }
+    values  { details, account }
+%>
+<%- include('../partials/header', { title: 'Edit profile' }) %>
+<%
+  const d = values.details;
+  const acc = values.account;
+%>
+
+<div class="page-header">
+  <div>
+    <h1>Edit profile</h1>
+    <p>Update your details, chess accounts and password.</p>
+  </div>
+  <a href="/profile" class="btn">Back to profile</a>
+</div>
+
+<div class="stack">
+
+  <section id="details">
+    <h2>Your details</h2>
+    <form class="form" action="/profile/edit" method="post" novalidate data-validate>
+      <%- include('../partials/form-errors', { errors: errors.details }) %>
+
+      <div class="field<%= errors.details.first_name ? ' field--error' : '' %>">
+        <label for="first_name">First name</label>
+        <input type="text" id="first_name" name="first_name" value="<%= d.first_name %>"
+               required maxlength="50" autocomplete="given-name" aria-describedby="first_name-error"
+               pattern="[\p{L}][\p{L} .'\-]*" data-msg-pattern="First name can only contain letters, spaces, hyphens and apostrophes.">
+        <%- include('../partials/field-error', { errors: errors.details, field: 'first_name' }) %>
+      </div>
+
+      <div class="field<%= errors.details.last_name ? ' field--error' : '' %>">
+        <label for="last_name">Last name</label>
+        <input type="text" id="last_name" name="last_name" value="<%= d.last_name %>"
+               required maxlength="50" autocomplete="family-name" aria-describedby="last_name-error"
+               pattern="[\p{L}][\p{L} .'\-]*" data-msg-pattern="Last name can only contain letters, spaces, hyphens and apostrophes.">
+        <%- include('../partials/field-error', { errors: errors.details, field: 'last_name' }) %>
+      </div>
+
+      <div class="field<%= errors.details.email ? ' field--error' : '' %>">
+        <label for="email">Email</label>
+        <input type="email" id="email" name="email" value="<%= d.email %>"
+               required maxlength="100" autocomplete="email" aria-describedby="email-error">
+        <%- include('../partials/field-error', { errors: errors.details, field: 'email' }) %>
+      </div>
+
+      <div class="field<%= errors.details.zip ? ' field--error' : '' %>">
+        <label for="zip">ZIP code</label>
+        <input type="text" id="zip" name="zip" value="<%= d.zip %>"
+               required inputmode="numeric" pattern="\d{5}" maxlength="5" autocomplete="postal-code"
+               aria-describedby="zip-error" data-msg-pattern="Enter a 5-digit ZIP code.">
+        <%- include('../partials/field-error', { errors: errors.details, field: 'zip' }) %>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">Save details</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="accounts">
+    <h2>Chess accounts</h2>
+    <% if (accounts.length) { %>
+      <div class="table-wrap" style="margin-bottom: var(--space-4)">
+        <table class="table">
+          <thead>
+            <tr><th>Platform</th><th>Username or ID</th><th class="num">Rating</th><th></th></tr>
+          </thead>
+          <tbody>
+            <% for (const a of accounts) { %>
+              <tr>
+                <td><%= a.label %></td>
+                <td><a href="<%= a.url %>" target="_blank" rel="noopener noreferrer"><%= a.handle %></a></td>
+                <td class="num"><%= a.rating === null ? 'Unrated' : a.rating %></td>
+                <td>
+                  <div class="btn-row" style="justify-content: flex-end">
+                    <a href="/profile/accounts/<%= a.account_id %>/edit" class="btn btn--sm">Edit</a>
+                    <form class="inline-form" action="/profile/accounts/<%= a.account_id %>/delete" method="post"
+                          onsubmit="return confirm('Remove your <%= a.label %> account from your profile?');">
+                      <button type="submit" class="btn btn--sm">Remove</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } else { %>
+      <p class="muted">No accounts linked yet.</p>
+    <% } %>
+
+    <% if (available.length) { %>
+      <% const first = platforms[acc.platform] ? acc.platform : available[0]; %>
+      <form class="form" action="/profile/accounts" method="post" novalidate data-validate>
+        <h3>Link an account</h3>
+        <%- include('../partials/form-errors', { errors: errors.account }) %>
+
+        <div class="field<%= errors.account.platform ? ' field--error' : '' %>">
+          <label for="platform">Platform</label>
+          <select id="platform" name="platform" required aria-describedby="platform-error">
+            <% for (const key of available) { const p = platforms[key]; %>
+              <option value="<%= key %>" <%= key === first ? 'selected' : '' %>
+                      data-pattern="<%= p.pattern.source.slice(1, -1) %>"
+                      data-msg="<%= p.rule %>" data-label="<%= p.handleLabel %>"><%= p.label %></option>
+            <% } %>
+          </select>
+          <%- include('../partials/field-error', { errors: errors.account, field: 'platform' }) %>
+        </div>
+
+        <div class="field<%= errors.account.handle ? ' field--error' : '' %>">
+          <label for="handle"><%= platforms[first].handleLabel %></label>
+          <input type="text" id="handle" name="handle" value="<%= acc.handle %>"
+                 required maxlength="30" autocomplete="off" data-pattern-from="platform"
+                 aria-describedby="handle-error">
+          <%- include('../partials/field-error', { errors: errors.account, field: 'handle' }) %>
+        </div>
+
+        <div class="field<%= errors.account.rating ? ' field--error' : '' %>">
+          <label for="rating">Rating (optional)</label>
+          <input type="number" id="rating" name="rating" value="<%= acc.rating %>"
+                 min="<%= ratingMin %>" max="<%= ratingMax %>" step="1" inputmode="numeric"
+                 aria-describedby="rating-hint rating-error">
+          <p class="field-hint" id="rating-hint">Whole number from <%= ratingMin %> to <%= ratingMax %>. Leave blank if unrated.</p>
+          <%- include('../partials/field-error', { errors: errors.account, field: 'rating' }) %>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn--primary">Link account</button>
+        </div>
+      </form>
+    <% } else { %>
+      <p class="muted">You've linked an account on every platform we support.</p>
+    <% } %>
+  </section>
+
+  <section id="password-section">
+    <h2>Change password</h2>
+    <form class="form" action="/profile/password" method="post" novalidate data-validate>
+      <%- include('../partials/form-errors', { errors: errors.password }) %>
+
+      <div class="field<%= errors.password.current_password ? ' field--error' : '' %>">
+        <label for="current_password">Current password</label>
+        <input type="password" id="current_password" name="current_password"
+               required autocomplete="current-password" aria-describedby="current_password-error"
+               data-msg-required="Enter your current password.">
+        <%- include('../partials/field-error', { errors: errors.password, field: 'current_password' }) %>
+      </div>
+
+      <div class="field<%= errors.password.new_password ? ' field--error' : '' %>">
+        <label for="new_password">New password</label>
+        <input type="password" id="new_password" name="new_password"
+               required minlength="8" maxlength="72" autocomplete="new-password"
+               pattern="(?=.*[A-Za-z])(?=.*\d).+"
+               data-msg-pattern="Password must contain at least one letter and one number."
+               aria-describedby="new_password-hint new_password-error">
+        <p class="field-hint" id="new_password-hint">At least 8 characters, with a letter and a number.</p>
+        <%- include('../partials/field-error', { errors: errors.password, field: 'new_password' }) %>
+      </div>
+
+      <div class="field<%= errors.password.confirm_password ? ' field--error' : '' %>">
+        <label for="confirm_password">Confirm new password</label>
+        <input type="password" id="confirm_password" name="confirm_password"
+               required autocomplete="new-password" data-match="new_password"
+               data-msg-required="Please type your new password again." data-msg-match="Passwords do not match."
+               aria-describedby="confirm_password-error">
+        <%- include('../partials/field-error', { errors: errors.password, field: 'confirm_password' }) %>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary">Change password</button>
+      </div>
+    </form>
+  </section>
+
+  <section id="delete">
+    <h2>Delete account</h2>
+    <form class="form" action="/profile/delete" method="post" novalidate data-validate
+          style="border-color: var(--color-danger)">
+      <%- include('../partials/form-errors', { errors: errors.delete }) %>
+      <p>This permanently deletes your account, linked chess accounts and club memberships.
+         Clubs where you're the only member are deleted too. This can't be undone.</p>
+
+      <div class="field<%= errors.delete.confirm ? ' field--error' : '' %>">
+        <label style="font-weight: 400">
+          <input type="checkbox" id="confirm" name="confirm" value="yes" required
+                 data-msg-required="Tick the box to confirm you want to delete your account.">
+          I understand my account will be permanently deleted.
+        </label>
+        <%- include('../partials/field-error', { errors: errors.delete, field: 'confirm' }) %>
+      </div>
+
+      <div class="field<%= errors.delete.password ? ' field--error' : '' %>">
+        <label for="delete_password">Your password</label>
+        <input type="password" id="delete_password" name="password"
+               required autocomplete="current-password" aria-describedby="password-error"
+               data-msg-required="Enter your password to delete your account.">
+        <%- include('../partials/field-error', { errors: errors.delete, field: 'password' }) %>
+      </div>
+
+      <div class="form-actions">
+        <button type="submit" class="btn btn--danger">Delete my account</button>
+      </div>
+    </form>
+  </section>
+
+</div>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

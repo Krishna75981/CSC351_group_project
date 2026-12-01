@@ -1,0 +1,46 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Login form (GET /login).
+
+  Locals:
+    values  { email }
+    errors  { email, password, _form }
+%>
+<%- include('../partials/header', { title: 'Log in' }) %>
+<% const errors = locals.errors || {}; const values = locals.values || {}; %>
+
+<div class="page-header">
+  <div>
+    <h1>Log in</h1>
+    <p>Welcome back.</p>
+  </div>
+</div>
+
+<form class="form" action="/login" method="post" novalidate data-validate>
+  <%- include('../partials/form-errors', { errors }) %>
+
+  <div class="field<%= errors.email ? ' field--error' : '' %>">
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" value="<%= values.email %>"
+           required maxlength="100" autocomplete="email" autofocus aria-describedby="email-error">
+    <%- include('../partials/field-error', { errors, field: 'email' }) %>
+  </div>
+
+  <div class="field<%= errors.password ? ' field--error' : '' %>">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password"
+           required autocomplete="current-password" aria-describedby="password-error">
+    <%- include('../partials/field-error', { errors, field: 'password' }) %>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Log in</button>
+    <a href="/register" class="btn">Create an account</a>
+  </div>
+</form>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

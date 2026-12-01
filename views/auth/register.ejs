@@ -1,0 +1,84 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Registration form (GET /register).
+
+  Locals:
+    values  { first_name, last_name, email, zip }
+    errors  { first_name, last_name, email, zip, password, confirm_password }
+%>
+<%- include('../partials/header', { title: 'Register' }) %>
+<% const errors = locals.errors || {}; const values = locals.values || {}; %>
+
+<div class="page-header">
+  <div>
+    <h1>Create your account</h1>
+    <p>Find chess clubs, players and meetups near you.</p>
+  </div>
+</div>
+
+<form class="form" action="/register" method="post" novalidate data-validate>
+  <%- include('../partials/form-errors', { errors }) %>
+
+  <div class="field<%= errors.first_name ? ' field--error' : '' %>">
+    <label for="first_name">First name</label>
+    <input type="text" id="first_name" name="first_name" value="<%= values.first_name %>"
+           required maxlength="50" autocomplete="given-name" aria-describedby="first_name-error"
+           pattern="[\p{L}][\p{L} .'\-]*" data-msg-pattern="First name can only contain letters, spaces, hyphens and apostrophes.">
+    <%- include('../partials/field-error', { errors, field: 'first_name' }) %>
+  </div>
+
+  <div class="field<%= errors.last_name ? ' field--error' : '' %>">
+    <label for="last_name">Last name</label>
+    <input type="text" id="last_name" name="last_name" value="<%= values.last_name %>"
+           required maxlength="50" autocomplete="family-name" aria-describedby="last_name-error"
+           pattern="[\p{L}][\p{L} .'\-]*" data-msg-pattern="Last name can only contain letters, spaces, hyphens and apostrophes.">
+    <%- include('../partials/field-error', { errors, field: 'last_name' }) %>
+  </div>
+
+  <div class="field<%= errors.email ? ' field--error' : '' %>">
+    <label for="email">Email</label>
+    <input type="email" id="email" name="email" value="<%= values.email %>"
+           required maxlength="100" autocomplete="email" aria-describedby="email-error">
+    <%- include('../partials/field-error', { errors, field: 'email' }) %>
+  </div>
+
+  <div class="field<%= errors.zip ? ' field--error' : '' %>">
+    <label for="zip">ZIP code</label>
+    <input type="text" id="zip" name="zip" value="<%= values.zip %>"
+           required inputmode="numeric" pattern="\d{5}" maxlength="5" autocomplete="postal-code"
+           aria-describedby="zip-hint zip-error" data-msg-pattern="Enter a 5-digit ZIP code.">
+    <p class="field-hint" id="zip-hint">Used to find clubs and players near you. Only your city is shown to others.</p>
+    <%- include('../partials/field-error', { errors, field: 'zip' }) %>
+  </div>
+
+  <div class="field<%= errors.password ? ' field--error' : '' %>">
+    <label for="password">Password</label>
+    <input type="password" id="password" name="password"
+           required minlength="8" maxlength="72" autocomplete="new-password"
+           pattern="(?=.*[A-Za-z])(?=.*\d).+"
+           data-msg-pattern="Password must contain at least one letter and one number."
+           aria-describedby="password-hint password-error">
+    <p class="field-hint" id="password-hint">At least 8 characters, with a letter and a number.</p>
+    <%- include('../partials/field-error', { errors, field: 'password' }) %>
+  </div>
+
+  <div class="field<%= errors.confirm_password ? ' field--error' : '' %>">
+    <label for="confirm_password">Confirm password</label>
+    <input type="password" id="confirm_password" name="confirm_password"
+           required autocomplete="new-password" data-match="password"
+           data-msg-required="Please type your password again." data-msg-match="Passwords do not match."
+           aria-describedby="confirm_password-error">
+    <%- include('../partials/field-error', { errors, field: 'confirm_password' }) %>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Create account</button>
+    <a href="/login" class="btn">I already have an account</a>
+  </div>
+</form>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

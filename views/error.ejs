@@ -1,0 +1,22 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Error page for missing pages (404) and server errors (500).
+
+  Locals:
+    heading, text
+%>
+<%- include('partials/header', { title: heading }) %>
+
+<div class="empty-state">
+  <h1><%= heading %></h1>
+  <p><%= text %></p>
+  <div class="btn-row" style="justify-content: center">
+    <a href="/" class="btn btn--primary">Go home</a>
+    <a href="javascript:history.back()" class="btn">Go back</a>
+  </div>
+</div>
+
+<%- include('partials/footer') %>

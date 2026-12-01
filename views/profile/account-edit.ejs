@@ -1,0 +1,52 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Edit one linked chess account (GET /profile/accounts/:id/edit).
+
+  Locals:
+    account   { account_id, platform, handle, rating }
+    platform  label, handleLabel, pattern, rule
+    values    { handle, rating }
+    errors    { handle, rating }
+    ratingMin, ratingMax
+%>
+<%- include('../partials/header', { title: 'Edit chess account' }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Edit <%= platform.label %> account</h1>
+    <p>Update your <%= platform.handleLabel.toLowerCase() %> or rating.</p>
+  </div>
+</div>
+
+<form class="form" action="/profile/accounts/<%= account.account_id %>" method="post" novalidate data-validate>
+  <%- include('../partials/form-errors', { errors }) %>
+
+  <div class="field<%= errors.handle ? ' field--error' : '' %>">
+    <label for="handle"><%= platform.handleLabel %></label>
+    <input type="text" id="handle" name="handle" value="<%= values.handle %>"
+           required maxlength="30" autocomplete="off"
+           pattern="<%= platform.pattern.source.slice(1, -1) %>" data-msg-pattern="<%= platform.rule %>"
+           aria-describedby="handle-error">
+    <%- include('../partials/field-error', { errors, field: 'handle' }) %>
+  </div>
+
+  <div class="field<%= errors.rating ? ' field--error' : '' %>">
+    <label for="rating">Rating (optional)</label>
+    <input type="number" id="rating" name="rating" value="<%= values.rating %>"
+           min="<%= ratingMin %>" max="<%= ratingMax %>" step="1" inputmode="numeric"
+           aria-describedby="rating-hint rating-error">
+    <p class="field-hint" id="rating-hint">Whole number from <%= ratingMin %> to <%= ratingMax %>. Leave blank if unrated.</p>
+    <%- include('../partials/field-error', { errors, field: 'rating' }) %>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save changes</button>
+    <a href="/profile/edit#accounts" class="btn">Cancel</a>
+  </div>
+</form>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

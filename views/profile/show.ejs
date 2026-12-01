@@ -1,0 +1,90 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    My profile (GET /profile).
+
+  Locals:
+    me        { user_id, first_name, last_name, email, zip, city, state, created_at }
+    accounts  [{ label, handle, rating, url }]
+    clubs     [{ club_id, name, city, state, role, member_count }]
+%>
+<%- include('../partials/header', { title: 'My profile' }) %>
+<% const since = new Date(me.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); %>
+
+<div class="page-header">
+  <div>
+    <h1><%= me.first_name %> <%= me.last_name %></h1>
+    <p><%= me.city %>, <%= me.state %> · Member since <%= since %></p>
+  </div>
+  <div class="btn-row">
+    <a href="/players/<%= me.user_id %>" class="btn">View public profile</a>
+    <a href="/profile/edit" class="btn btn--primary">Edit profile</a>
+  </div>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <section class="card">
+      <h2>Details</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <tbody>
+            <tr><th scope="row">Email</th><td><%= me.email %></td></tr>
+            <tr><th scope="row">Location</th><td><%= me.city %>, <%= me.state %> <%= me.zip %></td></tr>
+            <tr><th scope="row">Member since</th><td><%= since %></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="field-hint mb-0">Other players see your name, city and chess accounts. Your email and ZIP code stay private.</p>
+    </section>
+
+    <section>
+      <h2>Chess accounts</h2>
+      <% if (accounts.length === 0) { %>
+        <div class="empty-state">
+          <p>You haven't linked any chess accounts yet. Linking them shows your ratings to other players.</p>
+          <a href="/profile/edit#accounts" class="btn btn--primary">Link an account</a>
+        </div>
+      <% } else { %>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Platform</th><th>Username or ID</th><th class="num">Rating</th></tr>
+            </thead>
+            <tbody>
+              <% for (const a of accounts) { %>
+                <tr>
+                  <td><%= a.label %></td>
+                  <td><a href="<%= a.url %>" target="_blank" rel="noopener noreferrer"><%= a.handle %></a></td>
+                  <td class="num"><%= a.rating === null ? 'Unrated' : a.rating %></td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+  </div>
+
+  <aside class="card">
+    <h2>My clubs</h2>
+    <% if (clubs.length === 0) { %>
+      <p class="muted">You haven't joined any clubs yet.</p>
+      <a href="/clubs" class="btn btn--sm">Find clubs</a>
+    <% } else { %>
+      <ul class="mt-0 mb-0" style="padding-left: 1.1rem">
+        <% for (const c of clubs) { %>
+          <li style="margin-bottom: .75rem">
+            <a href="/clubs/<%= c.club_id %>"><%= c.name %></a>
+            <span class="badge badge--<%= c.role %>"><%= c.role === 'organizer' ? 'Organizer' : 'Member' %></span><br>
+            <span class="muted"><%= c.city %>, <%= c.state %> · <%= c.member_count %> <%= c.member_count === 1 ? 'member' : 'members' %></span>
+          </li>
+        <% } %>
+      </ul>
+    <% } %>
+  </aside>
+</div>
+
+<%- include('../partials/footer') %>

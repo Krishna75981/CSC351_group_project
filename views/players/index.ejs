@@ -1,0 +1,129 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    Find players (GET /players) by distance, platform, rating and name.
+
+  Locals:
+    filters    { zip, distance, platform, min_rating, max_rating, q }
+    errors     { zip, platform, min_rating, max_rating }
+    origin     { zip, city, state } or null
+    players    [{ user_id, first_name, last_name, city, state, distance_miles,
+                  best_rating, account_count, accounts_summary, inviteClubs }]
+    platforms, distances, ratingMin, ratingMax
+%>
+<%- include('../partials/header', { title: 'Find players' }) %>
+
+<div class="page-header">
+  <div>
+    <h1>Find players</h1>
+    <p>
+      <% if (origin) { %>
+        Players within <%= filters.distance %> miles of <%= origin.city %>, <%= origin.state %> <%= origin.zip %>
+      <% } else { %>
+        Chess players near you
+      <% } %>
+    </p>
+  </div>
+</div>
+
+<form class="filter-bar" action="/players" method="get" role="search" novalidate data-validate>
+  <div style="flex-basis: 100%" <%= Object.keys(errors).length ? '' : 'hidden' %>><%- include('../partials/form-errors', { errors }) %></div>
+  <div class="field<%= errors.q ? ' field--error' : '' %>">
+    <label for="q">Name</label>
+    <input type="search" id="q" name="q" value="<%= filters.q %>" maxlength="50" placeholder="Any name">
+  </div>
+  <div class="field<%= errors.zip ? ' field--error' : '' %>" style="flex: 0 1 110px">
+    <label for="zip">Near ZIP</label>
+    <input type="text" id="zip" name="zip" value="<%= filters.zip %>" required inputmode="numeric"
+           pattern="\d{5}" maxlength="5" data-msg-pattern="Enter a 5-digit ZIP code." aria-describedby="zip-error">
+    <%- include('../partials/field-error', { errors, field: 'zip' }) %>
+  </div>
+  <div class="field" style="flex: 0 1 120px">
+    <label for="distance">Distance</label>
+    <select id="distance" name="distance">
+      <% for (const d of distances) { %>
+        <option value="<%= d %>" <%= filters.distance === d ? 'selected' : '' %>><%= d %> miles</option>
+      <% } %>
+    </select>
+  </div>
+  <div class="field<%= errors.platform ? ' field--error' : '' %>" style="flex: 0 1 160px">
+    <label for="platform">Platform</label>
+    <select id="platform" name="platform">
+      <option value="">Any platform</option>
+      <% for (const [key, p] of Object.entries(platforms)) { %>
+        <option value="<%= key %>" <%= filters.platform === key ? 'selected' : '' %>><%= p.label %></option>
+      <% } %>
+    </select>
+    <%- include('../partials/field-error', { errors, field: 'platform' }) %>
+  </div>
+  <div class="field<%= errors.min_rating ? ' field--error' : '' %>" style="flex: 0 1 110px">
+    <label for="min_rating">Min rating</label>
+    <input type="number" id="min_rating" name="min_rating" value="<%= filters.min_rating %>"
+           min="<%= ratingMin %>" max="<%= ratingMax %>" step="1" placeholder="<%= ratingMin %>"
+           aria-describedby="min_rating-error">
+    <%- include('../partials/field-error', { errors, field: 'min_rating' }) %>
+  </div>
+  <div class="field<%= errors.max_rating ? ' field--error' : '' %>" style="flex: 0 1 110px">
+    <label for="max_rating">Max rating</label>
+    <input type="number" id="max_rating" name="max_rating" value="<%= filters.max_rating %>"
+           min="<%= ratingMin %>" max="<%= ratingMax %>" step="1" placeholder="<%= ratingMax %>"
+           aria-describedby="max_rating-error">
+    <%- include('../partials/field-error', { errors, field: 'max_rating' }) %>
+  </div>
+  <div class="btn-row">
+    <button type="submit" class="btn btn--primary">Search</button>
+    <a href="/players" class="btn">Reset</a>
+  </div>
+</form>
+
+<% if (Object.keys(errors).length) { %>
+<% } else if (players.length === 0) { %>
+  <div class="empty-state">
+    <p>No players match that search. Try a wider distance or remove a filter.</p>
+    <a href="/players" class="btn">Reset filters</a>
+  </div>
+<% } else { %>
+  <p class="muted"><%= players.length %> <%= players.length === 1 ? 'player' : 'players' %> found<%= players.length === 100 ? ' (showing the closest 100)' : '' %>.</p>
+  <ul class="result-list">
+    <% for (const p of players) { %>
+      <li class="card">
+        <h2 class="card__title h3"><a href="/players/<%= p.user_id %>"><%= p.first_name %> <%= p.last_name %></a></h2>
+        <div class="card__meta">
+          <span><%= p.city %>, <%= p.state %></span>
+          <span><%= p.distance_miles < 0.1 ? 'Under 0.1' : p.distance_miles.toFixed(1) %> mi</span>
+          <% if (p.best_rating) { %><span>Best rating <%= p.best_rating %></span><% } %>
+        </div>
+        <p class="mb-0">
+          <% if (p.account_count > 0) { %>
+            <%= p.accounts_summary %>
+          <% } else { %>
+            <span class="muted">No chess accounts linked</span>
+          <% } %>
+        </p>
+        <div class="card__actions btn-row">
+          <a href="/players/<%= p.user_id %>" class="btn btn--sm">View profile</a>
+          <% if (p.inviteClubs.length) { %>
+            <form class="inline-form" style="display: inline-flex; gap: var(--space-2)" action="/invitations" method="post">
+              <input type="hidden" name="recipient_id" value="<%= p.user_id %>">
+              <% if (p.inviteClubs.length === 1) { %>
+                <input type="hidden" name="club_id" value="<%= p.inviteClubs[0].club_id %>">
+                <button type="submit" class="btn btn--sm">Invite to <%= p.inviteClubs[0].name %></button>
+              <% } else { %>
+                <label class="visually-hidden" for="club-<%= p.user_id %>">Club</label>
+                <select id="club-<%= p.user_id %>" name="club_id" class="input" style="width: auto; min-height: 32px; padding: 0 var(--space-2)">
+                  <% for (const c of p.inviteClubs) { %><option value="<%= c.club_id %>"><%= c.name %></option><% } %>
+                </select>
+                <button type="submit" class="btn btn--sm">Invite</button>
+              <% } %>
+            </form>
+          <% } %>
+        </div>
+      </li>
+    <% } %>
+  </ul>
+<% } %>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

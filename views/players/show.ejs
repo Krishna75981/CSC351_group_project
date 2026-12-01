@@ -1,0 +1,93 @@
+<%#
+  Name:       Noah [last name]
+  Course:     CSC351 Database Management
+  Date:       2026-12-01
+  Assignment: Semester project
+  Purpose:    A player's profile (GET /players/:id).
+
+  Locals:
+    player       { user_id, first_name, last_name, city, state, created_at }
+    accounts     [{ label, handle, rating, url }]
+    clubs        [{ club_id, name, city, state, role }]
+    inviteClubs  [{ club_id, name }]  my clubs this player isn't in
+    isMe         true on your own profile
+%>
+<%- include('../partials/header', { title: player.first_name + ' ' + player.last_name }) %>
+<% const since = new Date(player.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); %>
+
+<% if (isMe) { %>
+  <div class="alert alert--info" role="status">
+    This is how other players see your profile. <a href="/profile/edit">Edit profile</a>
+  </div>
+<% } %>
+
+<div class="page-header">
+  <div>
+    <h1><%= player.first_name %> <%= player.last_name %></h1>
+    <p><%= player.city %>, <%= player.state %> · Member since <%= since %></p>
+  </div>
+  <% if (!isMe && inviteClubs.length) { %>
+    <form class="inline-form btn-row" action="/invitations" method="post">
+      <input type="hidden" name="recipient_id" value="<%= player.user_id %>">
+      <% if (inviteClubs.length === 1) { %>
+        <input type="hidden" name="club_id" value="<%= inviteClubs[0].club_id %>">
+        <button type="submit" class="btn btn--primary">Invite to <%= inviteClubs[0].name %></button>
+      <% } else { %>
+        <label class="visually-hidden" for="invite-club">Club</label>
+        <select id="invite-club" name="club_id" class="input" style="width: auto">
+          <% for (const c of inviteClubs) { %><option value="<%= c.club_id %>"><%= c.name %></option><% } %>
+        </select>
+        <button type="submit" class="btn btn--primary">Invite to club</button>
+      <% } %>
+    </form>
+  <% } %>
+</div>
+
+<div class="split">
+  <section>
+    <h2>Chess accounts</h2>
+    <% if (accounts.length === 0) { %>
+      <div class="empty-state">
+        <p class="mb-0"><%= isMe ? "You haven't" : player.first_name + " hasn't" %> linked any chess accounts yet.</p>
+      </div>
+    <% } else { %>
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th>Platform</th><th>Username or ID</th><th class="num">Rating</th></tr>
+          </thead>
+          <tbody>
+            <% for (const a of accounts) { %>
+              <tr>
+                <td><%= a.label %></td>
+                <td><a href="<%= a.url %>" target="_blank" rel="noopener noreferrer"><%= a.handle %></a></td>
+                <td class="num"><%= a.rating === null ? 'Unrated' : a.rating %></td>
+              </tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </section>
+
+  <aside class="card">
+    <h2>Clubs</h2>
+    <% if (clubs.length === 0) { %>
+      <p class="muted mb-0">Not in any clubs yet.</p>
+    <% } else { %>
+      <ul class="mt-0 mb-0" style="padding-left: 1.1rem">
+        <% for (const c of clubs) { %>
+          <li style="margin-bottom: .75rem">
+            <a href="/clubs/<%= c.club_id %>"><%= c.name %></a>
+            <span class="badge badge--<%= c.role %>"><%= c.role === 'organizer' ? 'Organizer' : 'Member' %></span><br>
+            <span class="muted"><%= c.city %>, <%= c.state %></span>
+          </li>
+        <% } %>
+      </ul>
+    <% } %>
+  </aside>
+</div>
+
+<p style="margin-top: var(--space-5)"><a href="/players">&larr; Back to Find players</a></p>
+
+<%- include('../partials/footer') %>

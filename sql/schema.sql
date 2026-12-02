@@ -120,3 +120,103 @@ CREATE TABLE Invitations (
 
 -- For looking up a user's invitations
 CREATE INDEX idx_invitations_recipient ON Invitations (recipient_id, status);
+
+-- ============================================================================
+-- Meetups & Venues (Krishna). Five tables, added after the Invitations table.
+-- ============================================================================
+
+-- Venues: places where meetups happen. added_by becomes NULL if that user
+-- deletes their account, so other people's events keep their venue.
+CREATE TABLE Venues (
+  venue_id    INT UNSIGNED  NOT NULL AUTO_INCREMENT,
+  name        VARCHAR(100)  NOT NULL,
+  address     VARCHAR(200)  NOT NULL,
+  zip         CHAR(5)       NOT NULL,
+  venue_type  ENUM('cafe', 'library', 'club hall', 'other') NOT NULL,
+  added_by    INT UNSIGNED  NULL,
+  CONSTRAINT pk_venues PRIMARY KEY (venue_id),
+  CONSTRAINT fk_venues_zip FOREIGN KEY (zip) REFERENCES ZipCodes (zip)
+    ON UPDATE CASCADE ON DELETE RESTRICT,
+  CONSTRAINT fk_venues_added_by FOREIGN KEY (added_by) REFERENCES Users (user_id)
+    ON DELETE SET NULL,
+  CONSTRAINT chk_venues_name    CHECK (CHAR_LENGTH(TRIM(name)) > 0),
+  CONSTRAINT chk_venues_address CHECK (CHAR_LENGTH(TRIM(address)) > 0)
+);
+
+-- For "venues near me" lookups by ZIP
+CREATE INDEX idx_venues_zip ON Venues (zip);
+
+-- Events: every meetup. event_type says which subtype table holds the rest
+-- (Tournaments or CasualMeetups): the EER specialization.
+-- venue_id has no cascade, so a venue that still has events cannot be deleted
+-- (the route shows a friendly message). host_id and club_id cascade, so
+-- deleting a host's account or a club also deletes its meetups and RSVPs.
+-- "Starts in the future" can't be a CHECK (NOW() isn't allowed there), so the
+-- route checks it.
+CREATE TABLE Events (
+  event_id    INT UNSIGNED       NOT NULL AUTO_INCREMENT,
+  title       VARCHAR(150)       NOT NULL,
+  starts_at   DATETIME           NOT NULL,
+  capacity    SMALLINT UNSIGNED  NOT NULL,
+  venue_id    INT UNSIGNED       NOT NULL,
+  host_id     INT UNSIGNED       NOT NULL,
+  club_id     INT UNSIGNED       NULL,                 -- NULL = not a club meetup
+  event_type  ENUM('tournament', 'casual') NOT NULL,
+  CONSTRAINT pk_events PRIMARY KEY (event_id),
+  CONSTRAINT fk_events_venue FOREIGN KEY (venue_id) REFERENCES Venues (venue_id)
+    ON DELETE RESTRICT,
+  CONSTRAINT fk_events_host  FOREIGN KEY (host_id)  REFERENCES Users (user_id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_events_club  FOREIGN KEY (club_id)  REFERENCES Clubs (club_id)
+    ON DELETE CASCADE,
+  CONSTRAINT chk_events_title    CHECK (CHAR_LENGTH(TRIM(title)) > 0),
+  CONSTRAINT chk_events_capacity CHECK (capacity BETWEEN 2 AND 500)
+);
+
+-- For "upcoming meetups" searches, and a host's meetups
+CREATE INDEX idx_events_starts_at ON Events (starts_at);
+CREATE INDEX idx_events_host      ON Events (host_id);
+CREATE INDEX idx_events_club      ON Events (club_id);
+
+-- Tournaments: subtype of Events. event_id is both the primary key and a
+-- foreign key, so each event has at most one Tournaments row.
+CREATE TABLE Tournaments (
+  event_id      INT UNSIGNED       NOT NULL,
+  time_control  VARCHAR(10)        NOT NULL,        -- minutes, or minutes+increment: 15+10
+  rounds        TINYINT UNSIGNED   NOT NULL,
+  rating_cap    SMALLINT UNSIGNED  NULL,            -- NULL means no cap
+  CONSTRAINT pk_tournaments PRIMARY KEY (event_id),
+  CONSTRAINT fk_tournaments_event FOREIGN KEY (event_id) REFERENCES Events (event_id)
+    ON DELETE CASCADE,
+  CONSTRAINT chk_tournaments_time   CHECK (time_control REGEXP '^[0-9]{1,3}([+][0-9]{1,3})?$'),
+  CONSTRAINT chk_tournaments_rounds CHECK (rounds BETWEEN 1 AND 12),
+  CONSTRAINT chk_tournaments_cap    CHECK (rating_cap IS NULL OR rating_cap BETWEEN 100 AND 3500)
+);
+
+-- CasualMeetups: the other subtype of Events.
+CREATE TABLE CasualMeetups (
+  event_id         INT UNSIGNED  NOT NULL,
+  skill_level      ENUM('beginner', 'intermediate', 'advanced', 'all levels') NOT NULL,
+  boards_provided  BOOLEAN       NOT NULL DEFAULT FALSE,
+  CONSTRAINT pk_casualmeetups PRIMARY KEY (event_id),
+  CONSTRAINT fk_casualmeetups_event FOREIGN KEY (event_id) REFERENCES Events (event_id)
+    ON DELETE CASCADE
+);
+
+-- RSVPs: one row per user per event (composite primary key), so nobody can
+-- RSVP twice; changing your answer is an UPDATE.
+CREATE TABLE RSVPs (
+  event_id      INT UNSIGNED  NOT NULL,
+  user_id       INT UNSIGNED  NOT NULL,
+  status        ENUM('going', 'maybe', 'not going') NOT NULL,
+  responded_at  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP
+                              ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT pk_rsvps PRIMARY KEY (event_id, user_id),
+  CONSTRAINT fk_rsvps_event FOREIGN KEY (event_id) REFERENCES Events (event_id)
+    ON DELETE CASCADE,
+  CONSTRAINT fk_rsvps_user  FOREIGN KEY (user_id)  REFERENCES Users (user_id)
+    ON DELETE CASCADE
+);
+
+-- For "My meetups" (events a user has RSVPed to)
+CREATE INDEX idx_rsvps_user ON RSVPs (user_id);

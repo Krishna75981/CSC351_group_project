@@ -1,0 +1,176 @@
+<%#
+  Name:       Krishna Santhosh
+  Course:     CSC351 Database Management
+  Date:       2026-12-02
+  Assignment: Semester project
+  Purpose:    Create meetup form (GET /meetups/new, re-rendered by POST
+              /meetups when validation fails). Pick Tournament or Casual and
+              the matching fields appear; choose a venue; optionally attach
+              one of your clubs.
+
+  Locals (routes/meetups.js):
+    values   { title, event_type, starts_at, capacity, venue_id, club_id,
+               time_control, rounds, rating_cap, skill_level, boards_provided }
+             what the user typed (defaults on first load)
+    errors   { title, event_type, starts_at, capacity, venue_id, club_id,
+               time_control, rounds, rating_cap, skill_level }  only after a failed POST
+    venues   [{ venue_id, name, city, state }]
+    clubs    [{ club_id, name }]  clubs this user organizes
+    skills   ['beginner', 'intermediate', 'advanced', 'all levels']
+%>
+<%- include('../partials/header', { title: 'Create meetup' }) %>
+<% const errors = locals.errors || {}; %>
+<% const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1); %>
+
+<div class="page-header">
+  <div>
+    <h1>Create meetup</h1>
+    <p>You'll be the host.</p>
+  </div>
+</div>
+
+<form class="form" action="/meetups" method="post" novalidate data-validate>
+  <%- include('../partials/form-errors', { errors }) %>
+
+  <div class="field<%= errors.title ? ' field--error' : '' %>">
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" value="<%= values.title %>"
+           required maxlength="150" aria-describedby="title-error"
+           data-msg-length="Title can be up to 150 characters.">
+    <%- include('../partials/field-error', { errors, field: 'title' }) %>
+  </div>
+
+  <div class="field<%= errors.event_type ? ' field--error' : '' %>">
+    <label for="event_type">Type</label>
+    <select id="event_type" name="event_type" aria-describedby="event_type-error">
+      <option value="casual" <%= values.event_type === 'casual' ? 'selected' : '' %>>Casual meetup</option>
+      <option value="tournament" <%= values.event_type === 'tournament' ? 'selected' : '' %>>Tournament</option>
+    </select>
+    <%- include('../partials/field-error', { errors, field: 'event_type' }) %>
+  </div>
+
+  <div class="field<%= errors.starts_at ? ' field--error' : '' %>">
+    <label for="starts_at">Date and time</label>
+    <input type="datetime-local" id="starts_at" name="starts_at" value="<%= values.starts_at %>"
+           required aria-describedby="starts_at-error"
+           data-msg-required="Date and time are required.">
+    <%- include('../partials/field-error', { errors, field: 'starts_at' }) %>
+  </div>
+
+  <div class="field<%= errors.capacity ? ' field--error' : '' %>">
+    <label for="capacity">Capacity</label>
+    <input type="number" id="capacity" name="capacity" value="<%= values.capacity %>"
+           required min="2" max="500" step="1" aria-describedby="capacity-error capacity-hint"
+           data-msg-range="Capacity must be between 2 and 500.">
+    <p class="field-hint" id="capacity-hint">How many people can come, from 2 to 500.</p>
+    <%- include('../partials/field-error', { errors, field: 'capacity' }) %>
+  </div>
+
+  <div class="field<%= errors.venue_id ? ' field--error' : '' %>">
+    <label for="venue_id">Venue</label>
+    <select id="venue_id" name="venue_id" required aria-describedby="venue_id-error"
+            data-msg-required="Choose a venue.">
+      <option value="">Choose a venue</option>
+      <% for (const v of venues) { %>
+        <option value="<%= v.venue_id %>" <%= String(values.venue_id) === String(v.venue_id) ? 'selected' : '' %>><%= v.name %> (<%= v.city %>, <%= v.state %>)</option>
+      <% } %>
+    </select>
+    <%- include('../partials/field-error', { errors, field: 'venue_id' }) %>
+  </div>
+
+  <% if (clubs.length || errors.club_id) { %>
+    <div class="field<%= errors.club_id ? ' field--error' : '' %>">
+      <label for="club_id">Club</label>
+      <select id="club_id" name="club_id" aria-describedby="club_id-error club_id-hint">
+        <option value="">No club (open to everyone)</option>
+        <% for (const c of clubs) { %>
+          <option value="<%= c.club_id %>" <%= String(values.club_id) === String(c.club_id) ? 'selected' : '' %>><%= c.name %></option>
+        <% } %>
+      </select>
+      <p class="field-hint" id="club_id-hint">Optional. You can attach a club you organize.</p>
+      <%- include('../partials/field-error', { errors, field: 'club_id' }) %>
+    </div>
+  <% } %>
+
+  <div id="tournament-fields" <%= values.event_type === 'tournament' ? '' : 'hidden' %>>
+    <h2 class="h3">Tournament details</h2>
+
+    <div class="field<%= errors.time_control ? ' field--error' : '' %>">
+      <label for="time_control">Time control</label>
+      <input type="text" id="time_control" name="time_control" value="<%= values.time_control %>"
+             required maxlength="10" pattern="\d{1,3}(\+\d{1,3})?" placeholder="15+10"
+             aria-describedby="time_control-error time_control-hint"
+             data-msg-pattern="Use minutes, or minutes plus increment, like 15+10.">
+      <p class="field-hint" id="time_control-hint">Minutes per player, plus an optional increment in seconds, like 15+10.</p>
+      <%- include('../partials/field-error', { errors, field: 'time_control' }) %>
+    </div>
+
+    <div class="field<%= errors.rounds ? ' field--error' : '' %>">
+      <label for="rounds">Rounds</label>
+      <input type="number" id="rounds" name="rounds" value="<%= values.rounds %>"
+             required min="1" max="12" step="1" aria-describedby="rounds-error"
+             data-msg-range="Rounds must be between 1 and 12.">
+      <%- include('../partials/field-error', { errors, field: 'rounds' }) %>
+    </div>
+
+    <div class="field<%= errors.rating_cap ? ' field--error' : '' %>">
+      <label for="rating_cap">Rating cap <span class="muted">(optional)</span></label>
+      <input type="number" id="rating_cap" name="rating_cap" value="<%= values.rating_cap %>"
+             min="100" max="3500" step="1" aria-describedby="rating_cap-error"
+             data-msg-range="Rating cap must be between 100 and 3500.">
+      <%- include('../partials/field-error', { errors, field: 'rating_cap' }) %>
+    </div>
+  </div>
+
+  <div id="casual-fields" <%= values.event_type === 'tournament' ? 'hidden' : '' %>>
+    <h2 class="h3">Casual meetup details</h2>
+
+    <div class="field<%= errors.skill_level ? ' field--error' : '' %>">
+      <label for="skill_level">Skill level</label>
+      <select id="skill_level" name="skill_level" aria-describedby="skill_level-error">
+        <% for (const s of skills) { %>
+          <option value="<%= s %>" <%= values.skill_level === s ? 'selected' : '' %>><%= cap(s) %></option>
+        <% } %>
+      </select>
+      <%- include('../partials/field-error', { errors, field: 'skill_level' }) %>
+    </div>
+
+    <div class="field">
+      <label style="font-weight: 400">
+        <input type="checkbox" id="boards_provided" name="boards_provided" value="yes" <%= values.boards_provided ? 'checked' : '' %>>
+        Boards are provided
+      </label>
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Create meetup</button>
+    <a href="/meetups" class="btn">Cancel</a>
+  </div>
+</form>
+
+<script>
+  // Show only the fields for the chosen type. Inputs in the hidden group are
+  // disabled, so they are neither checked nor sent.
+  (function () {
+    var type = document.getElementById('event_type');
+    var groups = { tournament: document.getElementById('tournament-fields'), casual: document.getElementById('casual-fields') };
+    function sync() {
+      Object.keys(groups).forEach(function (key) {
+        var on = type.value === key;
+        groups[key].hidden = !on;
+        groups[key].querySelectorAll('input, select').forEach(function (el) { el.disabled = !on; });
+      });
+    }
+    type.addEventListener('change', sync);
+    sync();
+
+    // Past dates are greyed out in the date picker.
+    var start = document.getElementById('starts_at');
+    var now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    start.min = now.toISOString().slice(0, 16);
+  }());
+</script>
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

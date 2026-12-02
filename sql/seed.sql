@@ -80,3 +80,89 @@ INSERT INTO Invitations (club_id, sender_id, recipient_id, status, sent_at, resp
   (2, 2, 1,  'accepted', '2026-09-15 09:00:00', '2026-09-16 12:00:00'),
   (3, 7, 5,  'declined', '2026-10-12 14:00:00', '2026-10-13 08:45:00'),
   (1, 3, 12, 'pending',  '2026-11-25 16:20:00', NULL);
+
+-- ---- Venues ---------------------------------------------------------------------
+INSERT INTO Venues (venue_id, name, address, zip, venue_type, added_by) VALUES
+  (1, 'Corner Pawn Cafe',                  '1830 Walnut Street',   '19103', 'cafe',      4),
+  (2, 'Westside Library Community Room',   '4200 Parkside Avenue', '19131', 'library',   1),
+  (3, 'University City Club Hall',         '3401 Market Street',   '19104', 'club hall', 2),
+  (4, 'Bryn Mawr Community Center',        '825 Lancaster Avenue', '19010', 'other',     7),
+  (5, 'Cherry Hill Library Meeting Room',  '1100 Kings Highway',   '08002', 'library',   9),
+  (6, 'Wilmington Board Game Cafe',        '300 Market Street',    '19801', 'cafe',      13);
+
+-- ---- Events ---------------------------------------------------------------------
+-- Dates are relative to when the seed is loaded, so there are always upcoming
+-- meetups to see. Event 8 is in the past, to show that search hides it.
+-- Event 5 is small and ends up full, to show the capacity check.
+INSERT INTO Events (event_id, title, starts_at, capacity, venue_id, host_id, club_id, event_type) VALUES
+  (1, 'Hawk Hill Monthly Rapid',       TIMESTAMP(CURDATE() + INTERVAL 6 DAY,  '10:00:00'), 16, 2, 1,  1,    'tournament'),
+  (2, 'Thursday Blitz Night',          TIMESTAMP(CURDATE() + INTERVAL 2 DAY,  '18:30:00'), 20, 2, 3,  1,    'casual'),
+  (3, 'Beginner Basics and Open Play', TIMESTAMP(CURDATE() + INTERVAL 4 DAY,  '17:00:00'), 12, 3, 2,  2,    'casual'),
+  (4, 'South Jersey Open',             TIMESTAMP(CURDATE() + INTERVAL 12 DAY, '09:30:00'), 32, 5, 9,  4,    'tournament'),
+  (5, 'Coffee and Chess',              TIMESTAMP(CURDATE() + INTERVAL 3 DAY,  '19:00:00'),  6, 1, 4,  NULL, 'casual'),
+  (6, 'Wayne Rapid Showdown',          TIMESTAMP(CURDATE() + INTERVAL 9 DAY,  '13:00:00'),  8, 4, 11, NULL, 'tournament'),
+  (7, 'Saturday Endgame Study',        TIMESTAMP(CURDATE() + INTERVAL 5 DAY,  '09:00:00'), 10, 4, 7,  3,    'casual'),
+  (8, 'November Blitz Night',           TIMESTAMP(CURDATE() - INTERVAL 10 DAY, '18:30:00'), 12, 2, 1,  1,    'casual');
+
+-- Subtype rows: one per event, same event_id as the Events row.
+INSERT INTO Tournaments (event_id, time_control, rounds, rating_cap) VALUES
+  (1, '15+10', 5, NULL),
+  (4, '30+0',  5, 1800),
+  (6, '10+5',  3, 2300);
+
+INSERT INTO CasualMeetups (event_id, skill_level, boards_provided) VALUES
+  (2, 'all levels',   TRUE),
+  (3, 'beginner',     TRUE),
+  (5, 'intermediate', FALSE),
+  (7, 'advanced',     FALSE),
+  (8, 'all levels',   TRUE);
+
+-- ---- RSVPs ----------------------------------------------------------------------
+INSERT INTO RSVPs (event_id, user_id, status, responded_at) VALUES
+  -- 1: Hawk Hill Monthly Rapid (16 spots, 5 going)
+  (1, 1,  'going',     NOW() - INTERVAL 5 DAY),
+  (1, 2,  'going',     NOW() - INTERVAL 4 DAY),
+  (1, 3,  'going',     NOW() - INTERVAL 4 DAY),
+  (1, 5,  'going',     NOW() - INTERVAL 3 DAY),
+  (1, 14, 'going',     NOW() - INTERVAL 2 DAY),
+  (1, 4,  'maybe',     NOW() - INTERVAL 2 DAY),
+  -- 2: Thursday Blitz Night (20 spots, 4 going)
+  (2, 1,  'going',     NOW() - INTERVAL 3 DAY),
+  (2, 3,  'going',     NOW() - INTERVAL 3 DAY),
+  (2, 5,  'going',     NOW() - INTERVAL 2 DAY),
+  (2, 14, 'going',     NOW() - INTERVAL 1 DAY),
+  -- 3: Beginner Basics (12 spots, 4 going)
+  (3, 1,  'going',     NOW() - INTERVAL 3 DAY),
+  (3, 2,  'going',     NOW() - INTERVAL 3 DAY),
+  (3, 4,  'going',     NOW() - INTERVAL 2 DAY),
+  (3, 8,  'going',     NOW() - INTERVAL 1 DAY),
+  (3, 5,  'maybe',     NOW() - INTERVAL 1 DAY),
+  (3, 6,  'not going', NOW() - INTERVAL 1 DAY),
+  -- 4: South Jersey Open (32 spots, 3 going)
+  (4, 9,  'going',     NOW() - INTERVAL 6 DAY),
+  (4, 10, 'going',     NOW() - INTERVAL 5 DAY),
+  (4, 13, 'going',     NOW() - INTERVAL 2 DAY),
+  (4, 7,  'maybe',     NOW() - INTERVAL 1 DAY),
+  -- 5: Coffee and Chess (6 spots, 6 going: full)
+  (5, 1,  'going',     NOW() - INTERVAL 4 DAY),
+  (5, 2,  'going',     NOW() - INTERVAL 4 DAY),
+  (5, 3,  'going',     NOW() - INTERVAL 3 DAY),
+  (5, 5,  'going',     NOW() - INTERVAL 3 DAY),
+  (5, 8,  'going',     NOW() - INTERVAL 2 DAY),
+  (5, 12, 'going',     NOW() - INTERVAL 1 DAY),
+  (5, 14, 'maybe',     NOW() - INTERVAL 1 DAY),
+  (5, 15, 'not going', NOW() - INTERVAL 1 DAY),
+  -- 6: Wayne Rapid Showdown (8 spots, 3 going)
+  (6, 11, 'going',     NOW() - INTERVAL 3 DAY),
+  (6, 7,  'going',     NOW() - INTERVAL 2 DAY),
+  (6, 8,  'going',     NOW() - INTERVAL 1 DAY),
+  -- 7: Saturday Endgame Study (10 spots, 3 going)
+  (7, 7,  'going',     NOW() - INTERVAL 4 DAY),
+  (7, 6,  'going',     NOW() - INTERVAL 3 DAY),
+  (7, 11, 'going',     NOW() - INTERVAL 2 DAY),
+  (7, 3,  'maybe',     NOW() - INTERVAL 1 DAY),
+  -- 8: November Blitz Night (past)
+  (8, 1,  'going',     NOW() - INTERVAL 14 DAY),
+  (8, 3,  'going',     NOW() - INTERVAL 13 DAY),
+  (8, 5,  'going',     NOW() - INTERVAL 12 DAY),
+  (8, 14, 'going',     NOW() - INTERVAL 11 DAY);

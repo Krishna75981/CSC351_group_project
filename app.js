@@ -75,6 +75,7 @@ app.use('/players', require('./routes/players'));
 app.use('/clubs', require('./routes/clubs'));
 app.use('/invitations', require('./routes/invitations'));
 app.use('/my', require('./routes/my'));
+app.use('/meetups', require('./routes/meetups'));
 
 // ---------- Errors ----------
 app.use((req, res) => {

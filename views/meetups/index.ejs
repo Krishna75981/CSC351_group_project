@@ -1,0 +1,124 @@
+<%#
+  Name:       Krishna Santhosh
+  Course:     CSC351 Database Management
+  Date:       2026-12-02
+  Assignment: Semester project
+  Purpose:    Find meetups page (GET /meetups). Upcoming meetups near a ZIP
+              code, filtered by type, date and spots left. Open to everyone;
+              logged-in users search from their own ZIP.
+
+  Locals (routes/meetups.js):
+    meetups    [{ event_id, title, starts_at, capacity, event_type, venue_name,
+                  city, state, club_name, distance_miles, going, spots_left }]
+    filters    { zip, distance, type, from, space }  the search the user ran
+    errors     { zip, from }
+    origin     { zip, city, state } of the ZIP searched from, or null
+    distances  [5, 10, 25, 50, 100]
+    types      ['tournament', 'casual']
+%>
+<%- include('../partials/header', { title: 'Find meetups' }) %>
+<% const fmt = (d) => new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); %>
+
+<div class="page-header">
+  <div>
+    <h1>Find meetups</h1>
+    <p>
+      <% if (origin) { %>
+        Upcoming meetups within <%= filters.distance %> miles of <%= origin.city %>, <%= origin.state %> <%= origin.zip %>
+      <% } else { %>
+        Chess meetups and tournaments near you
+      <% } %>
+    </p>
+  </div>
+  <% if (locals.currentUser) { %>
+    <a href="/meetups/new" class="btn btn--primary">Create meetup</a>
+  <% } %>
+</div>
+
+<form class="filter-bar" action="/meetups" method="get" role="search" novalidate data-validate>
+  <div style="flex-basis: 100%" <%= Object.keys(errors).length ? '' : 'hidden' %>><%- include('../partials/form-errors', { errors }) %></div>
+  <div class="field<%= errors.zip ? ' field--error' : '' %>" style="flex: 0 1 110px">
+    <label for="zip">Near ZIP</label>
+    <input type="text" id="zip" name="zip" value="<%= filters.zip %>" required inputmode="numeric"
+           pattern="\d{5}" maxlength="5" data-msg-pattern="Enter a 5-digit ZIP code." aria-describedby="zip-error">
+    <%- include('../partials/field-error', { errors, field: 'zip' }) %>
+  </div>
+  <div class="field" style="flex: 0 1 120px">
+    <label for="distance">Distance</label>
+    <select id="distance" name="distance">
+      <% for (const d of distances) { %>
+        <option value="<%= d %>" <%= filters.distance === d ? 'selected' : '' %>><%= d %> miles</option>
+      <% } %>
+    </select>
+  </div>
+  <div class="field" style="flex: 0 1 150px">
+    <label for="type">Type</label>
+    <select id="type" name="type">
+      <option value="">All types</option>
+      <% for (const t of types) { %>
+        <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t === 'tournament' ? 'Tournaments' : 'Casual meetups' %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="field<%= errors.from ? ' field--error' : '' %>" style="flex: 0 1 160px">
+    <label for="from">On or after</label>
+    <input type="date" id="from" name="from" value="<%= filters.from %>" aria-describedby="from-error">
+    <%- include('../partials/field-error', { errors, field: 'from' }) %>
+  </div>
+  <div class="field" style="flex: 0 1 170px">
+    <label style="font-weight: 400">
+      <input type="checkbox" id="space" name="space" value="yes" <%= filters.space ? 'checked' : '' %>>
+      Only with spots left
+    </label>
+  </div>
+  <div class="btn-row">
+    <button type="submit" class="btn btn--primary">Search</button>
+    <a href="/meetups" class="btn">Reset</a>
+  </div>
+</form>
+
+<% if (!origin) { %>
+  <% if (!errors.zip) { %>
+    <div class="empty-state">
+      <p class="mb-0">Enter a ZIP code to see meetups near it.</p>
+    </div>
+  <% } %>
+<% } else if (Object.keys(errors).length) { %>
+<% } else if (meetups.length === 0) { %>
+  <div class="empty-state">
+    <p>No upcoming meetups match that search. Try a wider distance or remove a filter.</p>
+    <a href="/meetups" class="btn">Reset filters</a>
+  </div>
+<% } else { %>
+  <p class="muted"><%= meetups.length %> <%= meetups.length === 1 ? 'meetup' : 'meetups' %> found<%= meetups.length === 100 ? ' (showing the first 100)' : '' %>.</p>
+  <ul class="result-list">
+    <% for (const m of meetups) { %>
+      <li class="card">
+        <h2 class="card__title h3"><a href="/meetups/<%= m.event_id %>"><%= m.title %></a></h2>
+        <div class="card__meta">
+          <span><%= fmt(m.starts_at) %></span>
+          <span><%= m.event_type === 'tournament' ? 'Tournament' : 'Casual meetup' %></span>
+          <span><%= m.distance_miles < 0.1 ? 'Under 0.1' : m.distance_miles.toFixed(1) %> mi</span>
+        </div>
+        <p class="mb-0">
+          <%= m.venue_name %>, <%= m.city %>, <%= m.state %>
+          <% if (m.club_name) { %><br><span class="muted"><%= m.club_name %></span><% } %>
+        </p>
+        <p class="mb-0">
+          <% if (m.spots_left <= 0) { %>
+            <span class="badge badge--declined">Full</span>
+          <% } else { %>
+            <span class="badge badge--accepted"><%= m.spots_left %> <%= m.spots_left === 1 ? 'spot' : 'spots' %> left</span>
+          <% } %>
+          <span class="muted"><%= m.going %> going · capacity <%= m.capacity %></span>
+        </p>
+        <div class="card__actions btn-row">
+          <a href="/meetups/<%= m.event_id %>" class="btn btn--sm">View meetup</a>
+        </div>
+      </li>
+    <% } %>
+  </ul>
+<% } %>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

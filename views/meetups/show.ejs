@@ -1,0 +1,143 @@
+<%#
+  Name:       Krishna Santhosh
+  Course:     CSC351 Database Management
+  Date:       2026-12-02
+  Assignment: Semester project
+  Purpose:    Meetup detail page (GET /meetups/:id): when and where, host,
+              club (if any), tournament or casual details, spots left and who
+              is going, and RSVP buttons.
+
+  Locals (routes/meetups.js, GET /meetups/:id):
+    meetup     { event_id, title, starts_at, capacity, event_type, host_id,
+                 club_id, club_name, is_past, going, spots_left,
+                 venue_id, venue_name, address, venue_type, city, state, zip,
+                 host_first, host_last,
+                 time_control, rounds, rating_cap          (tournaments only)
+                 skill_level, boards_provided }            (casual only)
+    attendees  [{ user_id, first_name, last_name, status, best_rating }]
+               status is 'going' or 'maybe'
+    myRsvp     'going' | 'maybe' | 'not going' | null  (null = no RSVP or logged out)
+    isHost     true when the logged-in user is the host
+%>
+<%- include('../partials/header', { title: meetup.title }) %>
+<% const when = new Date(meetup.starts_at).toLocaleString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }); %>
+<% const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1); %>
+<% const isTournament = meetup.event_type === 'tournament'; %>
+
+<div class="page-header">
+  <div>
+    <h1><%= meetup.title %></h1>
+    <p>
+      <%= isTournament ? 'Tournament' : 'Casual meetup' %> · <%= when %>
+      <% if (meetup.is_past) { %> <span class="badge badge--member">Already happened</span><% } %>
+    </p>
+  </div>
+  <div class="btn-row">
+    <a href="/meetups" class="btn">Back to meetups</a>
+  </div>
+</div>
+
+<div class="split">
+  <div class="stack">
+    <section class="card">
+      <h2>Details</h2>
+      <dl class="mb-0">
+        <dt class="muted" style="margin-top: .75rem">Where</dt>
+        <dd style="margin-left: 0">
+          <%= meetup.venue_name %> (<%= cap(meetup.venue_type) %>)<br>
+          <%= meetup.address %>, <%= meetup.city %>, <%= meetup.state %> <%= meetup.zip %>
+        </dd>
+        <dt class="muted" style="margin-top: .75rem">Hosted by</dt>
+        <dd style="margin-left: 0"><a href="/players/<%= meetup.host_id %>"><%= meetup.host_first %> <%= meetup.host_last %></a></dd>
+        <% if (meetup.club_id) { %>
+          <dt class="muted" style="margin-top: .75rem">Club</dt>
+          <dd style="margin-left: 0"><a href="/clubs/<%= meetup.club_id %>"><%= meetup.club_name %></a></dd>
+        <% } %>
+        <% if (isTournament) { %>
+          <dt class="muted" style="margin-top: .75rem">Time control</dt>
+          <dd style="margin-left: 0"><%= meetup.time_control %></dd>
+          <dt class="muted" style="margin-top: .75rem">Rounds</dt>
+          <dd style="margin-left: 0"><%= meetup.rounds %></dd>
+          <dt class="muted" style="margin-top: .75rem">Rating cap</dt>
+          <dd style="margin-left: 0"><%= meetup.rating_cap ? meetup.rating_cap : 'No cap' %></dd>
+        <% } else { %>
+          <dt class="muted" style="margin-top: .75rem">Skill level</dt>
+          <dd style="margin-left: 0"><%= cap(meetup.skill_level) %></dd>
+          <dt class="muted" style="margin-top: .75rem">Boards</dt>
+          <dd style="margin-left: 0"><%= meetup.boards_provided ? 'Boards provided' : 'Bring your own board' %></dd>
+        <% } %>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Who's coming</h2>
+      <% if (attendees.length === 0) { %>
+        <div class="empty-state"><p class="mb-0">Nobody has responded yet.</p></div>
+      <% } else { %>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Name</th><th>Best rating</th><th>Response</th></tr>
+            </thead>
+            <tbody>
+              <% for (const a of attendees) { %>
+                <tr>
+                  <td><a href="/players/<%= a.user_id %>"><%= a.first_name %> <%= a.last_name %></a></td>
+                  <td><%= a.best_rating ? a.best_rating : 'Unrated' %></td>
+                  <td>
+                    <% if (a.status === 'going') { %>
+                      <span class="badge badge--accepted">Going</span>
+                    <% } else { %>
+                      <span class="badge badge--pending">Maybe</span>
+                    <% } %>
+                  </td>
+                </tr>
+              <% } %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </section>
+  </div>
+
+  <aside class="card">
+    <h2>Spots</h2>
+    <p>
+      <% if (meetup.is_past) { %>
+        <span class="badge badge--member">Closed</span>
+      <% } else if (meetup.spots_left <= 0) { %>
+        <span class="badge badge--declined">Full</span>
+      <% } else { %>
+        <span class="badge badge--accepted"><%= meetup.spots_left %> <%= meetup.spots_left === 1 ? 'spot' : 'spots' %> left</span>
+      <% } %>
+    </p>
+    <p class="mb-0"><%= meetup.going %> going · capacity <%= meetup.capacity %></p>
+    <% if (myRsvp) { %>
+      <p class="mt-0 mb-0"><strong>Your response:</strong> <%= cap(myRsvp) %></p>
+    <% } %>
+
+    <% if (!meetup.is_past) { %>
+      <% const full = meetup.spots_left <= 0 && myRsvp !== 'going'; %>
+      <% if (!locals.currentUser) { %>
+        <p><a href="/login" class="btn btn--primary">Log in to RSVP</a></p>
+      <% } else { %>
+        <h3>Your RSVP</h3>
+        <form action="/meetups/<%= meetup.event_id %>/rsvp" method="post" class="btn-row">
+          <button type="submit" name="status" value="going" class="btn btn--sm<%= myRsvp === 'going' ? ' btn--primary' : '' %>" <%= full ? 'disabled' : '' %>>Going</button>
+          <button type="submit" name="status" value="maybe" class="btn btn--sm<%= myRsvp === 'maybe' ? ' btn--primary' : '' %>">Maybe</button>
+          <button type="submit" name="status" value="not going" class="btn btn--sm<%= myRsvp === 'not going' ? ' btn--primary' : '' %>">Not going</button>
+        </form>
+        <% if (full) { %>
+          <p class="muted mb-0">This meetup is full, so you can't answer Going.</p>
+        <% } %>
+        <% if (myRsvp) { %>
+          <form action="/meetups/<%= meetup.event_id %>/rsvp/delete" method="post">
+            <button type="submit" class="btn btn--ghost btn--sm">Remove my RSVP</button>
+          </form>
+        <% } %>
+      <% } %>
+    <% } %>
+  </aside>
+</div>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,184 @@
+<%#
+  Name:       Krishna Santhosh
+  Course:     CSC351 Database Management
+  Date:       2026-12-02
+  Assignment: Semester project
+  Purpose:    Edit meetup form (GET /meetups/:id/edit, re-rendered by POST
+              /meetups/:id/edit when validation fails) with a "Cancel meetup"
+              section below it. Host only, upcoming meetups only. The type
+              (Tournament or Casual) is shown but can't be changed.
+
+  Locals (routes/meetups.js):
+    meetup        { event_id, title, event_type, going, club_id }  the stored meetup
+    values        same fields as the create form  what to show in the inputs
+    errors        { title, starts_at, capacity, venue_id, club_id, time_control,
+                    rounds, rating_cap, skill_level }  only after a failed POST
+    deleteErrors  { confirm }  only after a failed cancel
+    venues, clubs, skills   as on the create form
+%>
+<%- include('../partials/header', { title: 'Edit meetup' }) %>
+<% const errors = locals.errors || {}; %>
+<% const deleteErrors = locals.deleteErrors || {}; %>
+<% const isTournament = meetup.event_type === 'tournament'; %>
+<% const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1); %>
+
+<div class="page-header">
+  <div>
+    <h1>Edit meetup</h1>
+    <p><%= meetup.title %></p>
+  </div>
+</div>
+
+<form class="form" action="/meetups/<%= meetup.event_id %>/edit" method="post" novalidate data-validate>
+  <%- include('../partials/form-errors', { errors }) %>
+
+  <div class="field<%= errors.title ? ' field--error' : '' %>">
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" value="<%= values.title %>"
+           required maxlength="150" aria-describedby="title-error"
+           data-msg-length="Title can be up to 150 characters.">
+    <%- include('../partials/field-error', { errors, field: 'title' }) %>
+  </div>
+
+  <div class="field">
+    <span style="font-weight: 600">Type</span>
+    <p class="mb-0"><%= isTournament ? 'Tournament' : 'Casual meetup' %></p>
+    <p class="field-hint">The type can't be changed. To switch, cancel this meetup and create a new one.</p>
+  </div>
+
+  <div class="field<%= errors.starts_at ? ' field--error' : '' %>">
+    <label for="starts_at">Date and time</label>
+    <input type="datetime-local" id="starts_at" name="starts_at" value="<%= values.starts_at %>"
+           required aria-describedby="starts_at-error"
+           data-msg-required="Date and time are required.">
+    <%- include('../partials/field-error', { errors, field: 'starts_at' }) %>
+  </div>
+
+  <div class="field<%= errors.capacity ? ' field--error' : '' %>">
+    <label for="capacity">Capacity</label>
+    <input type="number" id="capacity" name="capacity" value="<%= values.capacity %>"
+           required min="<%= Math.max(2, meetup.going) %>" max="500" step="1" aria-describedby="capacity-error capacity-hint"
+           data-msg-range="Capacity must be between <%= Math.max(2, meetup.going) %> and 500.">
+    <p class="field-hint" id="capacity-hint">How many people can come, from 2 to 500.<% if (meetup.going > 0) { %> <%= meetup.going %> already going, so it can't go lower than that.<% } %></p>
+    <%- include('../partials/field-error', { errors, field: 'capacity' }) %>
+  </div>
+
+  <div class="field<%= errors.venue_id ? ' field--error' : '' %>">
+    <label for="venue_id">Venue</label>
+    <select id="venue_id" name="venue_id" required aria-describedby="venue_id-error"
+            data-msg-required="Choose a venue.">
+      <option value="">Choose a venue</option>
+      <% for (const v of venues) { %>
+        <option value="<%= v.venue_id %>" <%= String(values.venue_id) === String(v.venue_id) ? 'selected' : '' %>><%= v.name %> (<%= v.city %>, <%= v.state %>)</option>
+      <% } %>
+    </select>
+    <%- include('../partials/field-error', { errors, field: 'venue_id' }) %>
+  </div>
+
+  <% if (clubs.length || errors.club_id) { %>
+    <div class="field<%= errors.club_id ? ' field--error' : '' %>">
+      <label for="club_id">Club</label>
+      <select id="club_id" name="club_id" aria-describedby="club_id-error club_id-hint">
+        <option value="">No club (open to everyone)</option>
+        <% for (const c of clubs) { %>
+          <option value="<%= c.club_id %>" <%= String(values.club_id) === String(c.club_id) ? 'selected' : '' %>><%= c.name %></option>
+        <% } %>
+      </select>
+      <p class="field-hint" id="club_id-hint">Optional. You can attach a club you organize.</p>
+      <%- include('../partials/field-error', { errors, field: 'club_id' }) %>
+    </div>
+  <% } %>
+
+  <% if (isTournament) { %>
+  <div id="tournament-fields">
+    <h2 class="h3">Tournament details</h2>
+
+    <div class="field<%= errors.time_control ? ' field--error' : '' %>">
+      <label for="time_control">Time control</label>
+      <input type="text" id="time_control" name="time_control" value="<%= values.time_control %>"
+             required maxlength="10" pattern="\d{1,3}(\+\d{1,3})?" placeholder="15+10"
+             aria-describedby="time_control-error time_control-hint"
+             data-msg-pattern="Use minutes, or minutes plus increment, like 15+10.">
+      <p class="field-hint" id="time_control-hint">Minutes per player, plus an optional increment in seconds, like 15+10.</p>
+      <%- include('../partials/field-error', { errors, field: 'time_control' }) %>
+    </div>
+
+    <div class="field<%= errors.rounds ? ' field--error' : '' %>">
+      <label for="rounds">Rounds</label>
+      <input type="number" id="rounds" name="rounds" value="<%= values.rounds %>"
+             required min="1" max="12" step="1" aria-describedby="rounds-error"
+             data-msg-range="Rounds must be between 1 and 12.">
+      <%- include('../partials/field-error', { errors, field: 'rounds' }) %>
+    </div>
+
+    <div class="field<%= errors.rating_cap ? ' field--error' : '' %>">
+      <label for="rating_cap">Rating cap <span class="muted">(optional)</span></label>
+      <input type="number" id="rating_cap" name="rating_cap" value="<%= values.rating_cap %>"
+             min="100" max="3500" step="1" aria-describedby="rating_cap-error"
+             data-msg-range="Rating cap must be between 100 and 3500.">
+      <%- include('../partials/field-error', { errors, field: 'rating_cap' }) %>
+    </div>
+  </div>
+
+  <% } else { %>
+  <div id="casual-fields">
+    <h2 class="h3">Casual meetup details</h2>
+
+    <div class="field<%= errors.skill_level ? ' field--error' : '' %>">
+      <label for="skill_level">Skill level</label>
+      <select id="skill_level" name="skill_level" aria-describedby="skill_level-error">
+        <% for (const s of skills) { %>
+          <option value="<%= s %>" <%= values.skill_level === s ? 'selected' : '' %>><%= cap(s) %></option>
+        <% } %>
+      </select>
+      <%- include('../partials/field-error', { errors, field: 'skill_level' }) %>
+    </div>
+
+    <div class="field">
+      <label style="font-weight: 400">
+        <input type="checkbox" id="boards_provided" name="boards_provided" value="yes" <%= values.boards_provided ? 'checked' : '' %>>
+        Boards are provided
+      </label>
+    </div>
+  </div>
+<% } %>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary">Save changes</button>
+    <a href="/meetups/<%= meetup.event_id %>" class="btn">Back without saving</a>
+  </div>
+</form>
+
+<section id="cancel" style="margin-top: var(--space-6)">
+  <h2>Cancel meetup</h2>
+  <form class="form" action="/meetups/<%= meetup.event_id %>/cancel" method="post" novalidate data-validate
+        style="border-color: var(--color-danger)">
+    <%- include('../partials/form-errors', { errors: deleteErrors }) %>
+    <p>This permanently deletes the meetup<% if (meetup.going > 0) { %> and the RSVPs of the <%= meetup.going %> <%= meetup.going === 1 ? 'person' : 'people' %> going<% } %>. This can't be undone.</p>
+
+    <div class="field<%= deleteErrors.confirm ? ' field--error' : '' %>">
+      <label style="font-weight: 400">
+        <input type="checkbox" id="confirm" name="confirm" value="yes" required
+               data-msg-required="Tick the box to confirm you want to cancel the meetup.">
+        I understand <%= meetup.title %> will be cancelled.
+      </label>
+      <%- include('../partials/field-error', { errors: deleteErrors, field: 'confirm' }) %>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn--danger">Cancel meetup</button>
+    </div>
+  </form>
+</section>
+
+<script>
+  // Past dates are greyed out in the date picker.
+  (function () {
+    var start = document.getElementById('starts_at');
+    var now = new Date();
+    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+    start.min = now.toISOString().slice(0, 16);
+  }());
+</script>
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

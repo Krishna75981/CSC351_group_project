@@ -1,0 +1,84 @@
+<%#
+  Name:       Krishna Santhosh
+  Course:     CSC351 Database Management
+  Date:       2026-12-02
+  Assignment: Semester project
+  Purpose:    My meetups page (GET /my/meetups): meetups the user hosts and
+              meetups they answered Going or Maybe to, plus recent past ones.
+
+  Locals (routes/my.js, GET /my/meetups):
+    hosting    upcoming meetups the user hosts
+    attending  upcoming meetups the user is going to or might go to
+    past       up to 10 most recent meetups that already happened
+    Each meetup: { event_id, title, starts_at, capacity, event_type, is_host,
+                   venue_name, city, state, my_status, going, spots_left }
+               my_status is 'going', 'maybe' or null (hosts who didn't answer)
+%>
+<%- include('../partials/header', { title: 'My meetups' }) %>
+<% const fmt = (d) => new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); %>
+
+<%# One meetup card, used by all three sections %>
+<% const card = (m) => { %>
+  <li class="card">
+    <h3 class="card__title h3"><a href="/meetups/<%= m.event_id %>"><%= m.title %></a></h3>
+    <div class="card__meta">
+      <span><%= fmt(m.starts_at) %></span>
+      <span><%= m.event_type === 'tournament' ? 'Tournament' : 'Casual meetup' %></span>
+      <% if (m.is_host) { %><span class="badge badge--organizer">Hosting</span><% } %>
+      <% if (m.my_status === 'going') { %><span class="badge badge--accepted">Going</span><% } %>
+      <% if (m.my_status === 'maybe') { %><span class="badge badge--pending">Maybe</span><% } %>
+    </div>
+    <p class="mb-0">
+      <%= m.venue_name %>, <%= m.city %>, <%= m.state %><br>
+      <span class="muted"><%= m.going %> going · capacity <%= m.capacity %></span>
+      <% if (!m.is_past && m.spots_left <= 0) { %> <span class="badge badge--declined">Full</span><% } %>
+    </p>
+  </li>
+<% }; %>
+
+<div class="page-header">
+  <div>
+    <h1>My meetups</h1>
+    <p>Meetups you host and meetups you're going to</p>
+  </div>
+  <div class="btn-row">
+    <a href="/meetups" class="btn">Find meetups</a>
+    <a href="/meetups/new" class="btn btn--primary">Create meetup</a>
+  </div>
+</div>
+
+<% if (hosting.length === 0 && attending.length === 0 && past.length === 0) { %>
+  <div class="empty-state">
+    <p>You aren't hosting or going to any meetups yet.</p>
+    <a href="/meetups" class="btn btn--primary">Find meetups</a>
+  </div>
+<% } else { %>
+
+  <section style="margin-bottom: var(--space-6)">
+    <h2>Hosting</h2>
+    <% if (hosting.length === 0) { %>
+      <p class="muted">You aren't hosting any upcoming meetups.</p>
+    <% } else { %>
+      <ul class="result-list"><% for (const m of hosting) { card(m); } %></ul>
+    <% } %>
+  </section>
+
+  <section style="margin-bottom: var(--space-6)">
+    <h2>Going or maybe</h2>
+    <% if (attending.length === 0) { %>
+      <p class="muted">You haven't answered Going or Maybe to any upcoming meetups.</p>
+    <% } else { %>
+      <ul class="result-list"><% for (const m of attending) { card(m); } %></ul>
+    <% } %>
+  </section>
+
+  <% if (past.length > 0) { %>
+    <section style="margin-bottom: var(--space-6)">
+      <h2>Past meetups</h2>
+      <ul class="result-list"><% for (const m of past) { card(m); } %></ul>
+    </section>
+  <% } %>
+
+<% } %>
+
+<%- include('../partials/footer') %>

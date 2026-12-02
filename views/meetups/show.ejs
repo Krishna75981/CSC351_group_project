@@ -33,6 +33,9 @@
     </p>
   </div>
   <div class="btn-row">
+    <% if (isHost && !meetup.is_past) { %>
+      <a href="/meetups/<%= meetup.event_id %>/edit" class="btn btn--primary">Edit meetup</a>
+    <% } %>
     <a href="/meetups" class="btn">Back to meetups</a>
   </div>
 </div>

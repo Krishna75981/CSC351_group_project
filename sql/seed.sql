@@ -1,5 +1,5 @@
 -- ============================================================================
--- Name:       Noah [last name]
+-- Name:       Jackson Le, Krishna Santhosh, Noah Xu
 -- Course:     CSC351 Database Management
 -- Date:       2026-12-01
 -- Assignment: Semester project

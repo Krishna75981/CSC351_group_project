@@ -14,6 +14,7 @@ const session = require('express-session');
 
 const { pool, getUser, getClubs } = require('./db');
 const { loadCurrentUser, showFlash } = require('./helpers');
+const { upcomingNear } = require('./queries/meetups');
 
 const app = express();
 
@@ -62,8 +63,7 @@ app.get('/', async (req, res, next) => {
       return res.render('home', { me: null });
     }
 
-    const [clubs, players] = await Promise.all([getClubs(me.user_id), nearbyPlayers(me)]);
-    const meetups = [];
+    const [clubs, players, meetups] = await Promise.all([getClubs(me.user_id), nearbyPlayers(me), upcomingNear(me)]);
     res.render('home', { me, clubs, players, meetups });
   } catch (err) { next(err); }
 });

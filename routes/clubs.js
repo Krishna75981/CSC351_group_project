@@ -11,6 +11,7 @@ const express = require('express');
 
 const { pool, getUser } = require('../db');
 const h = require('../helpers');
+const { upcomingForClub } = require('../queries/meetups');
 
 const router = express.Router();
 
@@ -216,8 +217,9 @@ router.get('/:id', async (req, res, next) => {
       );
       pendingInvite = rows[0] || null;
     }
-    // Meetups are another feature; the page shows "No meetups" until it exists.
-    res.render('clubs/show', { club, members, meetups: [], myRole: club.myRole, pendingInvite });
+    
+    const meetups = await upcomingForClub(club.club_id);
+    res.render('clubs/show', { club, members, meetups, myRole: club.myRole, pendingInvite });
   } catch (err) { next(err); }
 });
 

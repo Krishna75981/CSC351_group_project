@@ -1,0 +1,96 @@
+<%#
+  Name:       Krishna Santhosh
+  Course:     CSC351 Database Management
+  Date:       2026-12-02
+  Assignment: Semester project
+  Purpose:    Add venue and edit venue form, with a delete section when
+              editing. Shared by GET /venues/new, GET /venues/:id/edit and the
+              POSTs that re-render it after an error.
+
+  Locals (routes/venues.js):
+    venue         null when adding; { venue_id, name, meetups } when editing
+    values        { name, address, zip, venue_type }
+    errors        { name, address, zip, venue_type }  only after a failed POST
+    deleteErrors  { confirm, delete }  only after a failed delete
+    types         ['cafe', 'library', 'club hall', 'other']
+%>
+<%- include('../partials/header', { title: venue ? 'Edit venue' : 'Add venue' }) %>
+<% const errors = locals.errors || {}; %>
+<% const deleteErrors = locals.deleteErrors || {}; %>
+<% const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1); %>
+
+<div class="page-header">
+  <div>
+    <h1><%= venue ? 'Edit venue' : 'Add venue' %></h1>
+    <p><%= venue ? venue.name : 'Add a place where meetups can happen.' %></p>
+  </div>
+</div>
+
+<form class="form" action="<%= venue ? '/venues/' + venue.venue_id + '/edit' : '/venues' %>" method="post" novalidate data-validate>
+  <%- include('../partials/form-errors', { errors }) %>
+
+  <div class="field<%= errors.name ? ' field--error' : '' %>">
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" value="<%= values.name %>" required maxlength="100" aria-describedby="name-error">
+    <%- include('../partials/field-error', { errors, field: 'name' }) %>
+  </div>
+
+  <div class="field<%= errors.address ? ' field--error' : '' %>">
+    <label for="address">Street address</label>
+    <input type="text" id="address" name="address" value="<%= values.address %>" required maxlength="200" aria-describedby="address-error">
+    <%- include('../partials/field-error', { errors, field: 'address' }) %>
+  </div>
+
+  <div class="field<%= errors.zip ? ' field--error' : '' %>">
+    <label for="zip">ZIP code</label>
+    <input type="text" id="zip" name="zip" value="<%= values.zip %>" required inputmode="numeric"
+           pattern="\d{5}" maxlength="5" aria-describedby="zip-error"
+           data-msg-pattern="Enter a 5-digit ZIP code.">
+    <%- include('../partials/field-error', { errors, field: 'zip' }) %>
+  </div>
+
+  <div class="field<%= errors.venue_type ? ' field--error' : '' %>">
+    <label for="venue_type">Venue type</label>
+    <select id="venue_type" name="venue_type" aria-describedby="venue_type-error">
+      <% for (const t of types) { %>
+        <option value="<%= t %>" <%= values.venue_type === t ? 'selected' : '' %>><%= cap(t) %></option>
+      <% } %>
+    </select>
+    <%- include('../partials/field-error', { errors, field: 'venue_type' }) %>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn--primary"><%= venue ? 'Save changes' : 'Add venue' %></button>
+    <a href="/venues" class="btn">Cancel</a>
+  </div>
+</form>
+
+<% if (venue) { %>
+  <section id="delete" style="margin-top: var(--space-6)">
+    <h2>Delete venue</h2>
+    <form class="form" action="/venues/<%= venue.venue_id %>/delete" method="post" novalidate data-validate
+          style="border-color: var(--color-danger)">
+      <%- include('../partials/form-errors', { errors: deleteErrors }) %>
+      <% if (venue.meetups > 0) { %>
+        <p>This venue is used by <%= venue.meetups %> <%= venue.meetups === 1 ? 'meetup' : 'meetups' %>,
+           so it can't be deleted. Cancel or move those meetups first.</p>
+      <% } else { %>
+        <p>This permanently deletes the venue. This can't be undone.</p>
+        <div class="field<%= deleteErrors.confirm ? ' field--error' : '' %>">
+          <label style="font-weight: 400">
+            <input type="checkbox" id="confirm" name="confirm" value="yes" required
+                   data-msg-required="Tick the box to confirm you want to delete the venue.">
+            I understand <%= venue.name %> will be permanently deleted.
+          </label>
+          <%- include('../partials/field-error', { errors: deleteErrors, field: 'confirm' }) %>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn btn--danger">Delete venue</button>
+        </div>
+      <% } %>
+    </form>
+  </section>
+<% } %>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

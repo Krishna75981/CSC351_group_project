@@ -1,0 +1,110 @@
+<%#
+  Name:       Krishna Santhosh
+  Course:     CSC351 Database Management
+  Date:       2026-12-02
+  Assignment: Semester project
+  Purpose:    Find venues page (GET /venues). Venues near a ZIP code, filtered
+              by type, with how many upcoming meetups each has. Open to
+              everyone; logged-in users search from their own ZIP.
+
+  Locals (routes/venues.js):
+    userId     the logged-in user's id, or null
+    venues     [{ venue_id, name, address, venue_type, added_by, city, state, zip,
+                  distance_miles, upcoming, next_start }]
+    filters    { zip, distance, type }
+    errors     { zip }
+    origin     { zip, city, state } of the ZIP searched from, or null
+    distances  [5, 10, 25, 50, 100]
+    types      ['cafe', 'library', 'club hall', 'other']
+%>
+<%- include('../partials/header', { title: 'Find venues' }) %>
+<% const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1); %>
+<% const fmt = (d) => new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); %>
+
+<div class="page-header">
+  <div>
+    <h1>Find venues</h1>
+    <p>
+      <% if (origin) { %>
+        Venues within <%= filters.distance %> miles of <%= origin.city %>, <%= origin.state %> <%= origin.zip %>
+      <% } else { %>
+        Places to play chess near you
+      <% } %>
+    </p>
+  </div>
+  <% if (locals.currentUser) { %>
+    <a href="/venues/new" class="btn btn--primary">Add venue</a>
+  <% } %>
+</div>
+
+<form class="filter-bar" action="/venues" method="get" role="search" novalidate data-validate>
+  <div style="flex-basis: 100%" <%= Object.keys(errors).length ? '' : 'hidden' %>><%- include('../partials/form-errors', { errors }) %></div>
+  <div class="field<%= errors.zip ? ' field--error' : '' %>" style="flex: 0 1 110px">
+    <label for="zip">Near ZIP</label>
+    <input type="text" id="zip" name="zip" value="<%= filters.zip %>" required inputmode="numeric"
+           pattern="\d{5}" maxlength="5" data-msg-pattern="Enter a 5-digit ZIP code." aria-describedby="zip-error">
+    <%- include('../partials/field-error', { errors, field: 'zip' }) %>
+  </div>
+  <div class="field" style="flex: 0 1 120px">
+    <label for="distance">Distance</label>
+    <select id="distance" name="distance">
+      <% for (const d of distances) { %>
+        <option value="<%= d %>" <%= filters.distance === d ? 'selected' : '' %>><%= d %> miles</option>
+      <% } %>
+    </select>
+  </div>
+  <div class="field" style="flex: 0 1 150px">
+    <label for="type">Type</label>
+    <select id="type" name="type">
+      <option value="">All types</option>
+      <% for (const t of types) { %>
+        <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= cap(t) %></option>
+      <% } %>
+    </select>
+  </div>
+  <div class="btn-row">
+    <button type="submit" class="btn btn--primary">Search</button>
+    <a href="/venues" class="btn">Reset</a>
+  </div>
+</form>
+
+<% if (!origin) { %>
+  <% if (!errors.zip) { %>
+    <div class="empty-state"><p class="mb-0">Enter a ZIP code to see venues near it.</p></div>
+  <% } %>
+<% } else if (venues.length === 0) { %>
+  <div class="empty-state">
+    <p>No venues match that search. Try a wider distance or remove a filter.</p>
+    <% if (locals.currentUser) { %><a href="/venues/new" class="btn btn--primary">Add a venue</a><% } %>
+  </div>
+<% } else { %>
+  <p class="muted"><%= venues.length %> <%= venues.length === 1 ? 'venue' : 'venues' %> found<%= venues.length === 100 ? ' (showing the first 100)' : '' %>.</p>
+  <ul class="result-list">
+    <% for (const v of venues) { %>
+      <li class="card">
+        <h2 class="card__title h3"><%= v.name %></h2>
+        <div class="card__meta">
+          <span><%= cap(v.venue_type) %></span>
+          <span><%= v.distance_miles < 0.1 ? 'Under 0.1' : v.distance_miles.toFixed(1) %> mi</span>
+        </div>
+        <p class="mb-0"><%= v.address %>, <%= v.city %>, <%= v.state %> <%= v.zip %></p>
+        <p class="mb-0">
+          <% if (v.upcoming === 0) { %>
+            <span class="muted">No upcoming meetups</span>
+          <% } else { %>
+            <span class="badge badge--accepted"><%= v.upcoming %> upcoming <%= v.upcoming === 1 ? 'meetup' : 'meetups' %></span>
+            <span class="muted">Next: <%= fmt(v.next_start) %></span>
+          <% } %>
+        </p>
+        <% if (userId && v.added_by === userId) { %>
+          <div class="card__actions btn-row">
+            <a href="/venues/<%= v.venue_id %>/edit" class="btn btn--sm">Edit venue</a>
+          </div>
+        <% } %>
+      </li>
+    <% } %>
+  </ul>
+<% } %>
+
+<script src="/js/validate.js"></script>
+<%- include('../partials/footer') %>

@@ -1,5 +1,5 @@
 /*
-  Name:       Jackson [last name]
+  Name:       Jackson Le
   Course:     CSC351 Database Management
   Date:       2026-12-01
   Assignment: Semester project

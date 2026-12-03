@@ -200,5 +200,3 @@ and `jackson@example.com`.
 
 - On Find players, the Invite button still shows for players who already have
   a pending invite. The server stops the duplicate.
-- On the meetup page, "Your response" prints above the "Your RSVP" heading, so
-  it reads as if it belongs to the section before it.

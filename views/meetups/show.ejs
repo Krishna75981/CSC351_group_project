@@ -115,7 +115,7 @@
       <% } %>
     </p>
     <p class="mb-0"><%= meetup.going %> going · capacity <%= meetup.capacity %></p>
-    <% if (myRsvp) { %>
+    <% if (myRsvp && meetup.is_past) { %>
       <p class="mt-0 mb-0"><strong>Your response:</strong> <%= cap(myRsvp) %></p>
     <% } %>
 
@@ -125,6 +125,9 @@
         <p><a href="/login" class="btn btn--primary">Log in to RSVP</a></p>
       <% } else { %>
         <h3>Your RSVP</h3>
+        <% if (myRsvp) { %>
+          <p class="mt-0"><strong>Your response:</strong> <%= cap(myRsvp) %></p>
+        <% } %>
         <form action="/meetups/<%= meetup.event_id %>/rsvp" method="post" class="btn-row">
           <button type="submit" name="status" value="going" class="btn btn--sm<%= myRsvp === 'going' ? ' btn--primary' : '' %>" <%= full ? 'disabled' : '' %>>Going</button>
           <button type="submit" name="status" value="maybe" class="btn btn--sm<%= myRsvp === 'maybe' ? ' btn--primary' : '' %>">Maybe</button>

@@ -54,13 +54,36 @@ async function nearbyPlayers(me) {
   return rows.map((r) => ({ ...r, distance_miles: Number(r.distance_miles) }));
 }
 
+// The next few meetups anywhere, with their type and spots left, for the
+// landing page that logged-out visitors see.
+async function comingUp(limit = 3) {
+  const [rows] = await pool.query(
+    `SELECT e.event_id, e.title, e.starts_at, e.event_type, v.name AS venue_name, z.city,
+            t.time_control, cm.skill_level,
+            e.capacity - COUNT(r.user_id) AS spots_left
+       FROM Events e
+       JOIN Venues v              ON v.venue_id = e.venue_id
+       JOIN ZipCodes z            ON z.zip = v.zip
+       LEFT JOIN Tournaments t    ON t.event_id = e.event_id
+       LEFT JOIN CasualMeetups cm ON cm.event_id = e.event_id
+       LEFT JOIN RSVPs r          ON r.event_id = e.event_id AND r.status = 'going'
+      WHERE e.starts_at > NOW()
+      GROUP BY e.event_id, e.title, e.starts_at, e.event_type, e.capacity, v.name, z.city,
+               t.time_control, cm.skill_level
+      ORDER BY e.starts_at, e.event_id
+      LIMIT ?`,
+    [limit]
+  );
+  return rows.map((r) => ({ ...r, spots_left: Number(r.spots_left) }));
+}
+
 app.get('/', async (req, res, next) => {
   try {
     const me = req.session.userId ? await getUser(req.session.userId) : null;
     if (!me) {
       req.session.userId = null;           // user was deleted from the database
       res.locals.currentUser = null;
-      return res.render('home', { me: null });
+      return res.render('home', { me: null, comingUp: await comingUp() });
     }
 
     const [clubs, players, meetups] = await Promise.all([getClubs(me.user_id), nearbyPlayers(me), upcomingNear(me)]);

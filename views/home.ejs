@@ -1,48 +1,126 @@
 <%#
   Name:       Noah Xu
   Course:     CSC351 Database Management
-  Date:       2026-12-01
+  Date:       2026-12-03
   Assignment: Semester project
   Purpose:    Home page (GET /). Landing page when logged out, dashboard
               when logged in.
 
   Locals:
-    me       null when logged out
-    clubs    [{ club_id, name, role, member_count }]
-    players  [{ user_id, first_name, last_name, city, distance_miles, best_rating }]
-    meetups  [{ event_id, title, starts_at, venue_name }]
+    me        null when logged out
+    comingUp  logged out only: [{ event_id, title, starts_at, event_type,
+              venue_name, city, time_control, skill_level, spots_left }]
+    clubs     [{ club_id, name, role, member_count }]
+    players   [{ user_id, first_name, last_name, city, distance_miles, best_rating }]
+    meetups   [{ event_id, title, starts_at, venue_name }]
 %>
 <%- include('partials/header', { title: me ? 'Home' : null }) %>
+<% const fmt = (d) => new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); %>
 
 <% if (!me) { %>
 
-  <section class="card" style="padding: var(--space-7) var(--space-6); text-align: center; margin-bottom: var(--space-6)">
-    <h1 style="font-size: 2.3rem">Find your next game</h1>
-    <p class="muted" style="max-width: 560px; margin: 0 auto var(--space-5); font-size: 1.1rem">
-      Chess Club Finder connects players near you. Link your Chess.com, Lichess,
-      USCF and FIDE accounts, join a local club, and sign up for casual meetups
-      and tournaments.
-    </p>
-    <div class="btn-row" style="justify-content: center">
-      <a href="/register" class="btn btn--primary">Create a free account</a>
-      <a href="/login" class="btn">Log in</a>
+  <section class="hero">
+    <div class="hero__inner">
+      <div class="hero__text">
+        <p class="hero__eyebrow">For players in PA, NJ, DE, NY and MD</p>
+        <h1>Find your next game, close to home</h1>
+        <p class="hero__lead">Link your Chess.com, Lichess, USCF and FIDE accounts, join a local club, and save your spot at casual meetups and rated tournaments nearby.</p>
+        <div class="btn-row">
+          <a href="/register" class="btn btn--light">Create a free account</a>
+          <a href="/meetups" class="btn btn--outline-light">Browse meetups</a>
+        </div>
+      </div>
+      <div class="hero__art">
+        <svg aria-hidden="true" viewBox="0 0 420 340">
+          <circle cx="210" cy="170" r="150" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" stroke-dasharray="4 8"/>
+          <circle cx="210" cy="170" r="95" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5" stroke-dasharray="4 8"/>
+          <g transform="translate(130 90)">
+            <rect width="160" height="160" rx="16" fill="rgba(255,255,255,0.14)" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>
+            <g fill="rgba(255,255,255,0.55)">
+              <rect x="20" y="20" width="30" height="30" rx="4"/><rect x="80" y="20" width="30" height="30" rx="4"/>
+              <rect x="50" y="50" width="30" height="30" rx="4"/><rect x="110" y="50" width="30" height="30" rx="4"/>
+              <rect x="20" y="80" width="30" height="30" rx="4"/><rect x="80" y="80" width="30" height="30" rx="4"/>
+              <rect x="50" y="110" width="30" height="30" rx="4"/><rect x="110" y="110" width="30" height="30" rx="4"/>
+            </g>
+          </g>
+          <path d="M70 92c-12 0-21 9-21 21 0 16 21 37 21 37s21-21 21-37c0-12-9-21-21-21z" fill="#fff"/>
+          <circle cx="70" cy="113" r="7" fill="#1e8079"/>
+          <path d="M352 52c-12 0-21 9-21 21 0 16 21 37 21 37s21-21 21-37c0-12-9-21-21-21z" fill="#fff"/>
+          <circle cx="352" cy="73" r="7" fill="#4357b8"/>
+          <path d="M318 236c-12 0-21 9-21 21 0 16 21 37 21 37s21-21 21-37c0-12-9-21-21-21z" fill="#fff"/>
+          <circle cx="318" cy="257" r="7" fill="#2f6fa0"/>
+        </svg>
+      </div>
     </div>
   </section>
 
-  <ul class="result-list">
-    <li class="card">
-      <h2 class="h3">&#9819; Clubs near you</h2>
-      <p class="mb-0">Search clubs by distance, see who's in them and their ratings, and join with one click.</p>
-    </li>
-    <li class="card">
-      <h2 class="h3">&#9822; Players near you</h2>
-      <p class="mb-0">Find players within a few miles, filter by platform and rating, and invite them to your club.</p>
-    </li>
-    <li class="card">
-      <h2 class="h3">&#9820; Meetups and tournaments</h2>
-      <p class="mb-0">Pick a casual meetup or a rated tournament at a nearby venue and save your spot.</p>
-    </li>
-  </ul>
+  <section class="section">
+    <h2 class="section__title">Everything you need to play in person</h2>
+    <p class="section__lead">Search by distance from your ZIP code, then join, invite or RSVP in a click.</p>
+    <ul class="result-list">
+      <li class="card feature">
+        <div class="feature__icon feature__icon--teal">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M5 21V9l7-5 7 5v12"/><path d="M10 21v-6h4v6"/></svg>
+        </div>
+        <h3>Clubs near you</h3>
+        <p class="mb-0">See who's in each club and their ratings, join with one click, or start your own and invite players.</p>
+      </li>
+      <li class="card feature">
+        <div class="feature__icon feature__icon--blue">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.4.2 4 1.8 4.5 4.5"/></svg>
+        </div>
+        <h3>Players near you</h3>
+        <p class="mb-0">Filter by distance, platform and rating range, view linked accounts, and invite players to your club.</p>
+      </li>
+      <li class="card feature">
+        <div class="feature__icon feature__icon--violet">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/><path d="m9 15 2 2 4-4"/></svg>
+        </div>
+        <h3>Meetups and tournaments</h3>
+        <p class="mb-0">Pick a casual meetup or a rated tournament at a nearby venue and save your spot before it fills up.</p>
+      </li>
+    </ul>
+  </section>
+
+  <% if (comingUp.length) { %>
+    <section class="section">
+      <div class="section__head">
+        <h2>Coming up</h2>
+        <a href="/meetups">See all meetups</a>
+      </div>
+      <ul class="result-list">
+        <% for (const e of comingUp) { %>
+          <li class="card event-card">
+            <% if (e.event_type === 'tournament') { %>
+              <span class="badge badge--tournament">Tournament · <%= e.time_control %></span>
+            <% } else { %>
+              <span class="badge badge--casual">Casual · <%= e.skill_level.charAt(0).toUpperCase() + e.skill_level.slice(1) %></span>
+            <% } %>
+            <h3 class="card__title"><a href="/meetups/<%= e.event_id %>"><%= e.title %></a></h3>
+            <p><%= fmt(e.starts_at) %><br><%= e.venue_name %>, <%= e.city %></p>
+            <div class="event-card__foot">
+              <% if (e.spots_left <= 0) { %>
+                <span class="spots spots--full">Full</span>
+              <% } else { %>
+                <span class="spots"><%= e.spots_left %> <%= e.spots_left === 1 ? 'spot' : 'spots' %> left</span>
+              <% } %>
+              <a href="/meetups/<%= e.event_id %>" class="btn btn--ghost btn--sm">View</a>
+            </div>
+          </li>
+        <% } %>
+      </ul>
+    </section>
+  <% } %>
+
+  <section class="cta-band">
+    <div class="cta-band__inner">
+      <div>
+        <h2>Run a club?</h2>
+        <p>Start a club in a minute, invite nearby players by rating and distance, and host meetups at venues around town.</p>
+      </div>
+      <a href="/clubs/new" class="btn">Start a club</a>
+    </div>
+  </section>
 
 <% } else { %>
 
@@ -65,15 +143,16 @@
         <p class="muted">You haven't joined a club yet.</p>
         <a href="/clubs" class="btn btn--sm">Find clubs</a>
       <% } else { %>
-        <ul class="mt-0 mb-0" style="padding-left: 1.1rem">
+        <ul class="dash-list">
           <% for (const c of clubs) { %>
-            <li style="margin-bottom: .6rem">
+            <li>
               <a href="/clubs/<%= c.club_id %>"><%= c.name %></a>
-              <span class="badge badge--<%= c.role %>"><%= c.role === 'organizer' ? 'Organizer' : 'Member' %></span><br>
+              <span class="badge badge--<%= c.role %>"><%= c.role === 'organizer' ? 'Organizer' : 'Member' %></span>
               <span class="muted"><%= c.member_count %> <%= c.member_count === 1 ? 'member' : 'members' %></span>
             </li>
           <% } %>
         </ul>
+        <a href="/my/clubs" class="btn btn--sm">All my clubs</a>
       <% } %>
     </section>
 
@@ -81,18 +160,17 @@
       <h2>Upcoming meetups</h2>
       <% if (meetups.length === 0) { %>
         <p class="muted">No upcoming meetups near you yet.</p>
-        <a href="/meetups" class="btn btn--sm">Browse meetups</a>
       <% } else { %>
-        <% const fmt = (d) => new Date(d).toLocaleString('en-US', { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); %>
-        <ul class="mt-0 mb-0" style="padding-left: 1.1rem">
+        <ul class="dash-list">
           <% for (const e of meetups) { %>
-            <li style="margin-bottom: .6rem">
-              <a href="/meetups/<%= e.event_id %>"><%= e.title %></a><br>
+            <li>
+              <a href="/meetups/<%= e.event_id %>"><%= e.title %></a>
               <span class="muted"><%= fmt(e.starts_at) %> · <%= e.venue_name %></span>
             </li>
           <% } %>
         </ul>
       <% } %>
+      <a href="/meetups" class="btn btn--sm">Browse meetups</a>
     </section>
 
     <section class="card">
@@ -100,10 +178,10 @@
       <% if (players.length === 0) { %>
         <p class="muted">No other players within 25 miles yet.</p>
       <% } else { %>
-        <ul class="mt-0" style="padding-left: 1.1rem">
+        <ul class="dash-list">
           <% for (const p of players) { %>
-            <li style="margin-bottom: .6rem">
-              <a href="/players/<%= p.user_id %>"><%= p.first_name %> <%= p.last_name %></a><br>
+            <li>
+              <a href="/players/<%= p.user_id %>"><%= p.first_name %> <%= p.last_name %></a>
               <span class="muted"><%= p.city %> · <%= p.distance_miles.toFixed(1) %> mi<%= p.best_rating ? ' · ' + p.best_rating : '' %></span>
             </li>
           <% } %>

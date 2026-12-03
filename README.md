@@ -8,55 +8,71 @@ Node.js + Express + EJS + MySQL 8.
 | Layout, nav, shared CSS, form-error pattern | Jackson | Done |
 | Accounts, profiles, Find players, home page, app architecture | Noah | Done |
 | Clubs, My clubs, Invitations | Jackson (pages), back end built on Noah's architecture | Done |
-| Meetups, Venues, My meetups | — | Not built yet (nav links show the 404 page) |
+| Meetups, Venues, My meetups | Krishna | Done |
 
-## Latest update: Clubs & Invitations connected to the back end (Dec 1, 2026)
+Every feature is built. The nav has no dead links left.
 
-Branch `Jackson_dev_brand`. Noah's `Noah_dev` was merged in (no conflicts),
-and the Clubs and Invitations pages, which used to run on fake data in
-`layout-preview/`, now run on the real Express + MySQL app.
+## Latest update: Meetups, Venues and My meetups (Dec 2, 2026)
 
-**Database (`sql/`)**
-- New `Invitations` table: `club_id`, `sender_id`, `recipient_id`, `status`
-  (pending / accepted / declined), `sent_at`, `responded_at`.
-- One invitation per player per club (`UNIQUE (club_id, recipient_id)`).
-  Inviting someone again after they declined sets it back to pending.
-- Deleting a club deletes its invitations; deleting the sender's account
-  keeps the invitation and shows "A former member".
-- `seed.sql` adds 5 sample invitations.
-- **Rerun `schema.sql`, `zipcodes.sql` and `seed.sql`** to get the new table.
+The last three nav links now work, and the "Upcoming meetups" boxes that the
+home page and the club page had been leaving empty are filled with real rows.
+
+**Database (`sql/`)** — five new tables:
+
+- `Venues`: name, address, ZIP, type (cafe / library / club hall / other) and
+  `added_by`. Deleting the person who added it keeps the venue.
+- `Events`: title, start time, capacity, venue, host, optional club
+  (`NULL` means it isn't a club meetup) and type.
+- `Tournaments` and `CasualMeetups`: subtypes of `Events`. `event_id` is both
+  the primary key and a foreign key, so an event has at most one row in each.
+  Tournaments add time control, rounds and an optional rating cap; casual
+  meetups add skill level and whether boards are provided.
+- `RSVPs`: one row per person per event (`PRIMARY KEY (event_id, user_id)`),
+  with status going / maybe / not going.
+- `seed.sql` adds 6 venues, 8 meetups and 39 RSVPs. Event dates are relative
+  to when you load the seed, so there are always upcoming meetups to see.
+  One meetup is in the past, and one is full, to show those cases.
+- **Rerun `schema.sql`, `zipcodes.sql` and `seed.sql`** to get the new tables.
 
 **New routes**
-- `routes/clubs.js`: find clubs (keyword, ZIP, distance), create, view,
-  join, leave, and for organizers: edit, delete, manage members (make
-  organizer, make member, remove).
-- `routes/invitations.js`: My invitations, send (Noah's "Invite to club"
-  buttons post here), accept (adds you to the club), decline.
-- `routes/my.js`: My clubs.
-- `app.js`: 3 lines added to register them. Nothing else of Noah's changed.
+
+- `routes/meetups.js`: find meetups (ZIP, distance, type, date, spots left),
+  the meetup page, create, edit, cancel, RSVP and remove an RSVP.
+- `routes/venues.js`: find venues, add, edit, delete.
+- `routes/my.js`: My meetups, split into ones you host and ones you're going to.
+- `queries/meetups.js`: the two small queries the home page and the club page
+  use for their "Upcoming meetups" boxes, so that SQL isn't written twice.
+- `app.js`: 2 lines to register the routes, and the home page now passes
+  `meetups` to the view.
 
 **Rules**
-- A club always keeps at least one organizer: the last organizer can't
-  leave or step down.
-- Only organizers can edit or delete a club, manage members, or invite.
-- No inviting yourself, an existing member, or someone with a pending
-  invite. You can only answer your own invitations.
 
-**Pages**
-- New: `views/clubs/edit.ejs` (edit or delete a club) and
-  `views/clubs/members.ejs` (manage members, see invites).
-- Updated: Find clubs gets a ZIP field and errors; the club page gets an
-  Accept/Decline banner when you're invited, and "Log in to join" brings
-  you back to the club after logging in.
-- Removed: `layout-preview/` and `test.txt`.
+- Only the host can edit or cancel a meetup, and only before it starts.
+- Capacity is 2 to 500, and you can't lower it below the number already going.
+- RSVPs close once a meetup has started. "Going" is refused when the meetup is
+  full, but pressing Going again when you're already going still works.
+- The full check runs inside a transaction with `SELECT ... FOR UPDATE`, so two
+  people claiming the last seat at the same time can't both get in.
+- A meetup can only be attached to a club you organize.
+- Only the person who added a venue can edit it, and a venue can't be deleted
+  while meetups still use it.
 
-**Tested** in the browser against the seed data: every page, the error
-cases and the blocked actions above. Full notes are in
-[`docs/clubs-and-invitations.md`](docs/clubs-and-invitations.md).
+## Previous update: Clubs & Invitations (Dec 1, 2026)
 
-**Still to do:** Meetups, Venues and My meetups. On Find players, the
-Invite button still shows for players who already have a pending invite;
-the server stops the duplicate.
+The Clubs and Invitations pages, which used to run on fake data in
+`layout-preview/`, were connected to the real Express + MySQL app.
+
+- New `Invitations` table: `club_id`, `sender_id`, `recipient_id`, `status`
+  (pending / accepted / declined), `sent_at`, `responded_at`, with one
+  invitation per player per club.
+- `routes/clubs.js` (find, create, view, join, leave, edit, delete, manage
+  members), `routes/invitations.js` (send, accept, decline) and
+  `routes/my.js` (My clubs).
+- A club always keeps at least one organizer. Only organizers can edit or
+  delete a club, manage members, or invite. No inviting yourself, an existing
+  member, or someone who already has a pending invite.
+
+Full notes: [`docs/clubs-and-invitations.md`](docs/clubs-and-invitations.md).
 
 ## Run it
 
@@ -70,7 +86,8 @@ Requirements: Node.js 18 or newer, MySQL 8 and MySQL Workbench.
 3. In MySQL Workbench, open and run these three files, in this order:
    `sql/schema.sql`, `sql/zipcodes.sql`, `sql/seed.sql`.
    Running them again resets the database. **If you loaded the database
-   before the Invitations table was added, run all three again.**
+   before the meetup tables were added, run all three again**, or the home
+   page and the meetup pages will fail.
 4. Start the app and open http://localhost:3000:
    ```bash
    npm start
@@ -85,7 +102,7 @@ and `jackson@example.com`.
 
 | Page | URL | What to check |
 | --- | --- | --- |
-| Home | `/` | Logged out: landing page. Logged in: My clubs, Players near you |
+| Home | `/` | Logged out: landing page. Logged in: My clubs, Upcoming meetups, Players near you |
 | Register | `/register` | Submit it empty, or with `noah@example.com`, to see form errors |
 | Log in | `/login` | A wrong password shows one generic message |
 | My profile | `/profile` | Your details, chess accounts and clubs |
@@ -102,7 +119,7 @@ and `jackson@example.com`.
 | Page | URL | What to check |
 | --- | --- | --- |
 | Find clubs | `/clubs` | Works logged out (type a ZIP like `19131`). Logged in, it starts from your ZIP. Try keyword `endgame`, or 100 miles |
-| Club page | `/clubs/1` | Members with ratings. Buttons change: organizer, member, not a member, logged out |
+| Club page | `/clubs/1` | Members with ratings, and the club's upcoming meetups. Buttons change: organizer, member, not a member, logged out |
 | Create club | `/clubs/new` | Submit it empty, or with the name `Hawk Hill Chess Club`, to see form errors |
 | Edit club | `/clubs/1/edit` | Organizers only. Edit details, or delete the club |
 | Manage members | `/clubs/1/members` | Organizers only. Make organizer, make member, remove; see open and declined invites |
@@ -115,8 +132,32 @@ and `jackson@example.com`.
   Log in as `ana@example.com` to see it.
 - As `jackson@example.com`, try Leave on University City Knights: blocked,
   because he's its only organizer.
-- Click "Log in to join" on a club while logged out: after logging in you
-  come back to that club.
+
+### Meetups and venues
+
+| Page | URL | What to check |
+| --- | --- | --- |
+| Find meetups | `/meetups` | Type a ZIP like `19131`. Filter by type, by date, or tick "only with spots left" |
+| Meetup page | `/meetups/1` | A tournament: time control, rounds, rating cap, who's coming, and the RSVP buttons |
+| Meetup page | `/meetups/3` | A casual meetup: skill level and whether boards are provided |
+| Create meetup | `/meetups/new` | Submit it empty. Pick Tournament and Casual to see the extra fields swap |
+| Edit meetup | `/meetups/3/edit` | Hosts only. Log in as `jackson@example.com`, who hosts this one |
+| My meetups | `/my/meetups` | Split into "Hosting" and "Going or maybe" |
+| Find venues | `/venues` | Type a ZIP. Each venue shows its type, distance and next meetup |
+| Add venue | `/venues/new` | Submit it empty, or with a ZIP outside PA/NJ/DE/NY/MD |
+
+- Coffee and Chess is full (6 of 6). Log in as `mei@example.com`, who answered
+  Maybe, and open `/meetups/5`: Going is greyed out, with "This meetup is full,
+  so you can't answer Going." Jackson is already one of the six, so for him the
+  button stays live. The server checks again on submit, so a stale page can't
+  get round it.
+- On `/meetups/3/edit` as `jackson@example.com`, try setting capacity to 1:
+  it's refused, because four people are already going.
+- As `jackson@example.com`, open `/venues` and edit University City Club Hall,
+  which he added. The other venues have no Edit button. Try deleting it: it's
+  refused, because a meetup is booked there.
+- Search `/meetups` with a past date in "On or after": November Blitz Night
+  still won't appear, because search only shows upcoming meetups.
 
 ## What's in the repo
 
@@ -125,10 +166,12 @@ and `jackson@example.com`.
 | `app.js` | Starts the server: sessions, home page, routes, error page |
 | `db.js` | MySQL connection and shared queries |
 | `helpers.js` | `requireLogin`, `setFlash` and form validation |
-| `routes/` | `auth.js`, `profile.js`, `players.js` (Noah); `clubs.js`, `invitations.js`, `my.js` (Jackson) |
+| `queries/meetups.js` | The meetup queries the home page and club page share |
+| `routes/` | `auth.js`, `profile.js`, `players.js` (Noah); `clubs.js`, `invitations.js`, `my.js` (Jackson); `meetups.js`, `venues.js` (Krishna) |
 | `views/partials/` | Shared header, footer and form-error partials |
 | `views/auth/`, `views/profile/`, `views/players/` | Account and player pages |
-| `views/clubs/`, `views/invitations/`, `views/my/` | Club and invitation pages |
+| `views/clubs/`, `views/invitations/`, `views/my/` | Club, invitation, My clubs and My meetups pages |
+| `views/meetups/`, `views/venues/` | Meetup and venue pages |
 | `views/home.ejs`, `views/error.ejs` | Home page and the 404/500 page |
 | `public/css/style.css`, `public/js/nav.js` | Shared styles and the phone menu |
 | `public/js/validate.js` | Client-side validation for forms marked `data-validate` |
@@ -145,15 +188,17 @@ and `jackson@example.com`.
   and `values` (what the user typed). When it succeeds, `setFlash` and
   redirect.
 - **SQL:** always `?` placeholders, never string-built values.
-
-## Adding another feature
-
-- Create `routes/meetups.js` (etc.) with `express.Router()` and add
-  `app.use('/meetups', require('./routes/meetups'));` in `app.js`.
-- `const { pool } = require('../db');` for queries, and
+- **Distance:** `ST_Distance_Sphere` against the `ZipCodes` table, divided by
+  1609.344 for miles. Filter it in `HAVING`, not `WHERE`.
+- **Routes:** `express.Router()` in `routes/`, registered in `app.js` with
+  `app.use('/thing', require('./routes/thing'));`. Use
+  `const { pool } = require('../db');` and
   `const { requireLogin, setFlash } = require('../helpers');`.
   The logged-in user's id is `req.session.userId`.
-- Add new tables to `sql/schema.sql`.
-- The club page already has an "Upcoming meetups" box: pass real rows as
-  `meetups: [{ event_id, title, starts_at, venue_name }]` from
-  `GET /clubs/:id` in `routes/clubs.js`. `/my/meetups` can go in `routes/my.js`.
+
+## Still to do
+
+- On Find players, the Invite button still shows for players who already have
+  a pending invite. The server stops the duplicate.
+- On the meetup page, "Your response" prints above the "Your RSVP" heading, so
+  it reads as if it belongs to the section before it.
